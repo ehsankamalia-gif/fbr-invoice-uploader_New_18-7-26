@@ -1,14 +1,24 @@
+
 import os
 import sys
+import json
 from pathlib import Path
 
-# Add project root to path so we can import from app.core.config
+# Fix path to import project modules
 project_root = Path(__file__).resolve().parent.parent.parent.parent
 sys.path.insert(0, str(project_root))
 
-from app.core.config import get_database_url
-from sqlalchemy import create_engine, text
-import json
+# Make sure we use UTF-8 for all output
+if sys.platform == "win32":
+    import codecs
+    sys.stdout = codecs.getwriter("utf-8")(sys.stdout.detach())
+
+try:
+    from app.core.config import get_database_url
+    from sqlalchemy import create_engine, text
+except ImportError as e:
+    print(json.dumps({"success": False, "error": f"Failed to import required modules: {e}"}))
+    sys.exit(1)
 
 
 def execute_query(query, limit=100):
@@ -20,7 +30,7 @@ def execute_query(query, limit=100):
             result = conn.execute(text(query))
             
             # Get column names
-            columns = result.keys()
+            columns = list(result.keys())
             
             # Fetch rows (limited by limit)
             rows = []
@@ -31,7 +41,7 @@ def execute_query(query, limit=100):
                 
             return {
                 "success": True,
-                "columns": list(columns),
+                "columns": columns,
                 "rows": rows,
                 "total_rows": len(rows)
             }
@@ -94,3 +104,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
