@@ -53,6 +53,10 @@ class DealerService:
 
     def create_dealer(self, cnic: str, name: str, father_name: str, business_name: str, phone: str, address: str) -> Customer:
         """Create a new dealer (Customer with type DEALER)."""
+        # Validate required fields
+        if not business_name or not business_name.strip():
+            raise ValueError("Business Name is required for dealers.")
+        
         # Validation
         error_msg = self.check_duplicate_dealer(business_name, cnic)
         if error_msg:
@@ -60,12 +64,13 @@ class DealerService:
 
         db = self._get_db()
         try:
-            norm_name = normalize_business_name(business_name)
+            final_business_name = business_name.strip().upper()
+            norm_name = normalize_business_name(final_business_name)
             dealer = Customer(
                 cnic=cnic,
                 name=(name or "").upper(),
                 father_name=(father_name or "").upper(),
-                business_name=(business_name or "").upper(),
+                business_name=final_business_name,
                 normalized_business_name=norm_name,
                 phone=phone,
                 address=(address or "").upper(),
@@ -79,9 +84,9 @@ class DealerService:
             db.rollback()
             if "UNIQUE constraint failed" in str(e) or "Duplicate entry" in str(e):
                  if "normalized_business_name" in str(e):
-                      raise ValueError(f"Business Name '{business_name}' is too similar to an existing one.")
+                     raise ValueError(f"Business Name '{business_name}' is too similar to an existing one.")
                  if "cnic" in str(e).lower():
-                      raise ValueError(f"CNIC '{cnic}' already exists.")
+                     raise ValueError(f"CNIC '{cnic}' already exists.")
             raise e
         finally:
             db.close()
@@ -136,6 +141,10 @@ class DealerService:
 
     def update_dealer(self, dealer_id: int, cnic: str, name: str, father_name: str, business_name: str, phone: str, address: str) -> Optional[Customer]:
         """Update an existing dealer."""
+        # Validate required fields
+        if not business_name or not business_name.strip():
+            raise ValueError("Business Name is required for dealers.")
+        
         # Validation
         error_msg = self.check_duplicate_dealer(business_name, cnic, exclude_id=dealer_id)
         if error_msg:
@@ -148,11 +157,12 @@ class DealerService:
                 Customer.type == CustomerType.DEALER
             ).first()
             if dealer:
+                final_business_name = business_name.strip().upper()
                 dealer.cnic = cnic
                 dealer.name = (name or "").upper()
                 dealer.father_name = (father_name or "").upper()
-                dealer.business_name = (business_name or "").upper()
-                dealer.normalized_business_name = normalize_business_name(business_name)
+                dealer.business_name = final_business_name
+                dealer.normalized_business_name = normalize_business_name(final_business_name)
                 dealer.phone = phone
                 dealer.address = (address or "").upper()
                 db.commit()

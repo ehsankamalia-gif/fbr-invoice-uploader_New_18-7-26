@@ -9370,11 +9370,12 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, "Error", "Could not find customer in database.")
                 return
 
+            is_dealer = cust.type == CustomerType.DEALER.value
             is_synced = self._check_customer_fbr_status(row_data.cnic)
 
             dialog = QDialog(self)
-            dialog.setWindowTitle(f"Edit Customer - {cust.name}")
-            dialog.setMinimumSize(500, 600)
+            dialog.setWindowTitle(f"Edit {'Dealer' if is_dealer else 'Customer'} - {cust.name}")
+            dialog.setMinimumSize(500, 700 if is_dealer else 600)
             dialog.setStyleSheet("""
                 QDialog { background-color: #f8f9fa; }
                 QLabel { font-weight: bold; color: #2c3e50; }
@@ -9411,13 +9412,35 @@ class MainWindow(QMainWindow):
                             return True
                     return super().eventFilter(obj, event)
 
+            current_row = 0
+
+            # Business Name (only for dealers)
+            business_input = None
+            if is_dealer:
+                form_grid.addWidget(QLabel("Business Name:"), current_row, 0)
+                business_input = QLineEdit(cust.business_name or "")
+                if is_synced:
+                    business_input.setReadOnly(True)
+                    business_input.setStyleSheet("background-color: #e9ecef; color: #6c757d;")
+                form_grid.addWidget(business_input, current_row, 1)
+                
+                # Allow only alphabetics and spaces for business name
+                def format_business_input_edit():
+                    text = business_input.text()
+                    filtered = "".join(c for c in text if c.isalpha() or c.isspace())
+                    if filtered != text:
+                        business_input.setText(filtered)
+                business_input.textChanged.connect(format_business_input_edit)
+                
+                current_row += 1
+
             # Name
-            form_grid.addWidget(QLabel("Full Name:"), 0, 0)
+            form_grid.addWidget(QLabel("Full Name:"), current_row, 0)
             name_input = QLineEdit(cust.name)
             if is_synced:
                 name_input.setReadOnly(True)
                 name_input.setStyleSheet("background-color: #e9ecef; color: #6c757d;")
-            form_grid.addWidget(name_input, 0, 1)
+            form_grid.addWidget(name_input, current_row, 1)
 
             # Allow only alphabetics and spaces for name
             def format_name_input_edit():
@@ -9427,13 +9450,15 @@ class MainWindow(QMainWindow):
                     name_input.setText(filtered)
             name_input.textChanged.connect(format_name_input_edit)
 
+            current_row += 1
+
             # Father Name
-            form_grid.addWidget(QLabel("Father Name:"), 1, 0)
+            form_grid.addWidget(QLabel("Father Name:"), current_row, 0)
             father_input = QLineEdit(cust.father_name or "")
             if is_synced:
                 father_input.setReadOnly(True)
                 father_input.setStyleSheet("background-color: #e9ecef; color: #6c757d;")
-            form_grid.addWidget(father_input, 1, 1)
+            form_grid.addWidget(father_input, current_row, 1)
 
             # Allow only alphabetics and spaces for father name
             def format_father_input_edit():
@@ -9443,13 +9468,15 @@ class MainWindow(QMainWindow):
                     father_input.setText(filtered)
             father_input.textChanged.connect(format_father_input_edit)
 
+            current_row += 1
+
             # CNIC
-            form_grid.addWidget(QLabel("CNIC / ID Card:"), 2, 0)
+            form_grid.addWidget(QLabel("CNIC / ID Card:"), current_row, 0)
             cnic_input = QLineEdit(cust.cnic)
             if is_synced:
                 cnic_input.setReadOnly(True)
                 cnic_input.setStyleSheet("background-color: #e9ecef; color: #6c757d;")
-            form_grid.addWidget(cnic_input, 2, 1)
+            form_grid.addWidget(cnic_input, current_row, 1)
 
             # Auto-format and check existence
             def format_cnic_edit():
@@ -9488,11 +9515,13 @@ class MainWindow(QMainWindow):
             
             cnic_input.textChanged.connect(format_cnic_edit)
 
+            current_row += 1
+
             # Phone
-            form_grid.addWidget(QLabel("Phone Number:"), 3, 0)
+            form_grid.addWidget(QLabel("Phone Number:"), current_row, 0)
             phone_input = QLineEdit(cust.phone or "")
             phone_input.setPlaceholderText("03021234567")
-            form_grid.addWidget(phone_input, 3, 1)
+            form_grid.addWidget(phone_input, current_row, 1)
 
             # Auto-format Phone Number as user types
             def format_phone_input_edit():
@@ -9506,24 +9535,31 @@ class MainWindow(QMainWindow):
 
             phone_input.textChanged.connect(format_phone_input_edit)
 
+            current_row += 1
+
             # Address
-            form_grid.addWidget(QLabel("Address:"), 4, 0)
+            form_grid.addWidget(QLabel("Address:"), current_row, 0)
             address_input = AddressShortcodeLineEdit()
             address_input.setText(cust.address or "")
-            form_grid.addWidget(address_input, 4, 1)
+            form_grid.addWidget(address_input, current_row, 1)
+
+            current_row += 1
 
             # NTN
-            form_grid.addWidget(QLabel("NTN:"), 5, 0)
+            form_grid.addWidget(QLabel("NTN:"), current_row, 0)
             ntn_input = QLineEdit(cust.ntn or "")
-            form_grid.addWidget(ntn_input, 5, 1)
+            form_grid.addWidget(ntn_input, current_row, 1)
 
             # Install event filters for sequential navigation
-            name_input.installEventFilter(EnterKeyFilter(father_input, dialog))
-            father_input.installEventFilter(EnterKeyFilter(cnic_input, dialog))
-            cnic_input.installEventFilter(EnterKeyFilter(phone_input, dialog))
-            phone_input.installEventFilter(EnterKeyFilter(address_input, dialog))
-            address_input.installEventFilter(EnterKeyFilter(ntn_input, dialog))
-            ntn_input.installEventFilter(EnterKeyFilter(None, dialog))
+            # Build list of fields in order
+            fields = []
+            if is_dealer and business_input:
+                fields.append(business_input)
+            fields.extend([name_input, father_input, cnic_input, phone_input, address_input, ntn_input])
+            
+            for i, field in enumerate(fields):
+                next_field = fields[i+1] if i < len(fields)-1 else None
+                field.installEventFilter(EnterKeyFilter(next_field, dialog))
 
             layout.addLayout(form_grid)
             layout.addStretch(1)
@@ -9544,18 +9580,34 @@ class MainWindow(QMainWindow):
             layout.addWidget(btn_box)
 
             if dialog.exec() == QDialog.DialogCode.Accepted:
+                # Validate business name for dealers
+                if is_dealer:
+                    biz_name = business_input.text().strip()
+                    if not biz_name:
+                        QMessageBox.warning(self, "Validation Error", "Business Name is required for dealers.")
+                        return
+                
                 if not is_synced:
                     cust.name = name_input.text().strip()
                     cust.father_name = father_input.text().strip()
                     cust.cnic = cnic_input.text().strip()
+                
+                # Update business name and normalized name for dealers
+                if is_dealer:
+                    from app.utils.string_utils import normalize_business_name
+                    biz_name = business_input.text().strip().upper()
+                    cust.business_name = biz_name
+                    cust.normalized_business_name = normalize_business_name(biz_name)
                 
                 cust.phone = phone_input.text().strip()
                 cust.address = address_input.text().strip()
                 cust.ntn = ntn_input.text().strip()
                 
                 db.commit()
-                QMessageBox.information(self, "Updated", "Customer record has been updated.")
+                QMessageBox.information(self, "Updated", "Dealer record has been updated." if is_dealer else "Customer record has been updated.")
                 self._reload_customers()
+                if is_dealer:
+                    self._reload_dealers()
 
         except Exception as e:
             db.rollback()

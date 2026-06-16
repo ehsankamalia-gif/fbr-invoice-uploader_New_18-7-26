@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 from app.db.session import SessionLocal
 from app.db.models import Customer, CustomerType
+from app.utils.string_utils import normalize_business_name
 from typing import List, Optional
 
 class CustomerService:
@@ -23,14 +24,23 @@ class CustomerService:
         """Create a new customer."""
         if self.check_duplicate_cnic(cnic):
             raise ValueError(f"CNIC '{cnic}' already exists.")
+        
+        # Validate business name for dealers
+        if customer_type == CustomerType.DEALER.value:
+            if not business_name or not business_name.strip():
+                raise ValueError("Business Name is required for dealers.")
 
         db = self._get_db()
         try:
+            final_business_name = (business_name or "").strip().upper() if business_name else None
+            final_normalized_name = normalize_business_name(final_business_name) if final_business_name else None
+            
             customer = Customer(
                 cnic=cnic,
                 name=(name or "").upper(),
                 father_name=(father_name or "").upper(),
-                business_name=(business_name or "").upper() if business_name else None,
+                business_name=final_business_name,
+                normalized_business_name=final_normalized_name,
                 phone=phone,
                 address=(address or "").upper(),
                 ntn=ntn,
@@ -45,6 +55,8 @@ class CustomerService:
             if "UNIQUE constraint failed" in str(e) or "Duplicate entry" in str(e):
                 if "cnic" in str(e).lower():
                     raise ValueError(f"CNIC '{cnic}' already exists.")
+                if "normalized_business_name" in str(e).lower():
+                    raise ValueError(f"Business Name '{business_name}' already exists or is too similar to an existing one.")
             raise e
         finally:
             db.close()
@@ -92,6 +104,11 @@ class CustomerService:
         """Update an existing customer."""
         if self.check_duplicate_cnic(cnic, exclude_id=customer_id):
             raise ValueError(f"CNIC '{cnic}' already exists.")
+        
+        # Validate business name for dealers
+        if customer_type == CustomerType.DEALER.value:
+            if not business_name or not business_name.strip():
+                raise ValueError("Business Name is required for dealers.")
 
         db = self._get_db()
         try:
@@ -100,7 +117,11 @@ class CustomerService:
                 customer.cnic = cnic
                 customer.name = (name or "").upper()
                 customer.father_name = (father_name or "").upper()
-                customer.business_name = (business_name or "").upper() if business_name else None
+                
+                final_business_name = (business_name or "").strip().upper() if business_name else None
+                customer.business_name = final_business_name
+                customer.normalized_business_name = normalize_business_name(final_business_name) if final_business_name else None
+                
                 customer.phone = phone
                 customer.address = (address or "").upper()
                 customer.ntn = ntn
@@ -114,6 +135,8 @@ class CustomerService:
             if "UNIQUE constraint failed" in str(e) or "Duplicate entry" in str(e):
                 if "cnic" in str(e).lower():
                     raise ValueError(f"CNIC '{cnic}' already exists.")
+                if "normalized_business_name" in str(e).lower():
+                    raise ValueError(f"Business Name '{business_name}' already exists or is too similar to an existing one.")
             raise e
         finally:
             db.close()
