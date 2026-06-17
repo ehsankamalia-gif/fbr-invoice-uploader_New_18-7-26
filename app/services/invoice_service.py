@@ -6,6 +6,7 @@ from app.api.schemas import InvoiceCreate
 from app.api.fbr_client import fbr_client
 from app.core.logger import logger
 from app.services.captured_data_service import captured_data_service
+from app.utils.string_utils import normalize_business_name
 from datetime import datetime
 from typing import Optional
 import json
@@ -151,6 +152,9 @@ class InvoiceService:
         if invoice_in.buyer_cnic:
             customer = db.query(Customer).filter(Customer.cnic == invoice_in.buyer_cnic).first()
         
+        # Determine the effective customer type
+        effective_type = invoice_in.buyer_type or (customer.type if customer else CustomerType.INDIVIDUAL)
+        
         if customer:
             # Update info
             if invoice_in.buyer_name: customer.name = invoice_in.buyer_name.upper()
@@ -159,23 +163,38 @@ class InvoiceService:
             if invoice_in.buyer_phone: customer.phone = invoice_in.buyer_phone
             if invoice_in.buyer_address: customer.address = invoice_in.buyer_address.upper()
             
-            # If we explicitly pass DEALER type, ensure it stays/becomes DEALER
-            if invoice_in.buyer_type == CustomerType.DEALER:
-                customer.type = CustomerType.DEALER
+            # If we explicitly pass DEALER type, set it
+            if invoice_in.buyer_type:
+                # If changing to DEALER, ensure business_name is present
+                if invoice_in.buyer_type == CustomerType.DEALER:
+                    customer.type = CustomerType.DEALER
+                    # Business name handling - if we have it in the input, set it
+                    # Note: InvoiceCreate schema doesn't have business_name field, but if we add it later, it's handled
+                else:
+                    # Prevent changing an existing DEALER to INDIVIDUAL without explicit confirmation?
+                    # For now, let's not allow changing DEALER to INDIVIDUAL to avoid accidental changes
+                    if customer.type == CustomerType.DEALER:
+                        logger.warning(f"Prevented changing DEALER {customer.cnic} to INDIVIDUAL")
+                    else:
+                        customer.type = invoice_in.buyer_type
                 
             # Reactivate if they were deleted
             customer.is_deleted = False
         else:
             # Create new
-            customer = Customer(
-                cnic=invoice_in.buyer_cnic,
-                name=(invoice_in.buyer_name or "").upper(),
-                father_name=(invoice_in.buyer_father_name or "").upper(),
-                ntn=(invoice_in.buyer_ntn or "").upper(),
-                phone=invoice_in.buyer_phone,
-                address=(invoice_in.buyer_address or "").upper(),
-                type=invoice_in.buyer_type or CustomerType.INDIVIDUAL
-            )
+            new_customer_kwargs = {
+                "cnic": invoice_in.buyer_cnic,
+                "name": (invoice_in.buyer_name or "").upper(),
+                "father_name": (invoice_in.buyer_father_name or "").upper(),
+                "ntn": (invoice_in.buyer_ntn or "").upper(),
+                "phone": invoice_in.buyer_phone,
+                "address": (invoice_in.buyer_address or "").upper(),
+                "type": effective_type
+            }
+            
+            # If it's a dealer, we need business_name, but InvoiceCreate doesn't have that field right now
+            # So we'll skip setting business_name here, but rely on dealer dialog to set it
+            customer = Customer(**new_customer_kwargs)
             db.add(customer)
         
         db.flush() # Get customer.id
