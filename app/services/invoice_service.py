@@ -135,6 +135,17 @@ class InvoiceService:
                 item_code=item.item_code,
                 item_name=item.item_name,
                 pct_code=item.pct_code,
+                hs_code=getattr(item, 'hs_code', None),
+                uom=getattr(item, 'uom', None),
+                total_values=getattr(item, 'total_values', 0.0),
+                value_sales_excluding_st=getattr(item, 'value_sales_excluding_st', 0.0),
+                fixed_notified_value_or_retail_price=getattr(item, 'fixed_notified_value_or_retail_price', 0.0),
+                sales_tax_withheld_at_source=getattr(item, 'sales_tax_withheld_at_source', 0.0),
+                extra_tax=getattr(item, 'extra_tax', None),
+                sro_schedule_no=getattr(item, 'sro_schedule_no', None),
+                fed_payable=getattr(item, 'fed_payable', 0.0),
+                sale_type=getattr(item, 'sale_type', None),
+                sro_item_serial_no=getattr(item, 'sro_item_serial_no', None),
                 quantity=item.quantity,
                 tax_rate=item.tax_rate,
                 sale_value=sale_value,
@@ -162,6 +173,8 @@ class InvoiceService:
             if invoice_in.buyer_ntn: customer.ntn = (invoice_in.buyer_ntn or "").upper()
             if invoice_in.buyer_phone: customer.phone = invoice_in.buyer_phone
             if invoice_in.buyer_address: customer.address = invoice_in.buyer_address.upper()
+            if getattr(invoice_in, 'buyer_province', None): customer.province = invoice_in.buyer_province.upper()
+            if getattr(invoice_in, 'buyer_registration_type', None): customer.registration_type = invoice_in.buyer_registration_type
             
             # If we explicitly pass DEALER type, set it
             if invoice_in.buyer_type:
@@ -182,6 +195,7 @@ class InvoiceService:
             customer.is_deleted = False
         else:
             # Create new
+<<<<<<< HEAD
             new_customer_kwargs = {
                 "cnic": invoice_in.buyer_cnic,
                 "name": (invoice_in.buyer_name or "").upper(),
@@ -195,6 +209,19 @@ class InvoiceService:
             # If it's a dealer, we need business_name, but InvoiceCreate doesn't have that field right now
             # So we'll skip setting business_name here, but rely on dealer dialog to set it
             customer = Customer(**new_customer_kwargs)
+=======
+            customer = Customer(
+                cnic=invoice_in.buyer_cnic,
+                name=(invoice_in.buyer_name or "").upper(),
+                father_name=(invoice_in.buyer_father_name or "").upper(),
+                ntn=(invoice_in.buyer_ntn or "").upper(),
+                phone=invoice_in.buyer_phone,
+                address=(invoice_in.buyer_address or "").upper(),
+                province=getattr(invoice_in, 'buyer_province', None),
+                registration_type=getattr(invoice_in, 'buyer_registration_type', None),
+                type=invoice_in.buyer_type or CustomerType.INDIVIDUAL
+            )
+>>>>>>> 9296d37 (home)
             db.add(customer)
         
         db.flush() # Get customer.id
@@ -211,6 +238,11 @@ class InvoiceService:
             pos_id=settings.get("pos_id", ""),
             usin=invoice_in.invoice_number, 
             datetime=invoice_in.datetime,
+            invoice_type=getattr(invoice_in, 'invoice_type', None),
+            invoice_ref_no=getattr(invoice_in, 'invoice_ref_no', None),
+            scenario_id=getattr(invoice_in, 'scenario_id', None),
+            seller_province=getattr(invoice_in, 'seller_province', settings.get("seller_province")),
+            seller_address=getattr(invoice_in, 'seller_address', settings.get("seller_address")),
             
             customer_id=customer.id,
             
@@ -268,10 +300,18 @@ class InvoiceService:
             invoice_data = {
                 "invoice_number": invoice.invoice_number,
                 "datetime": invoice.datetime,
+                "invoice_type": invoice.invoice_type,
+                "invoice_ref_no": invoice.invoice_ref_no,
+                "scenario_id": invoice.scenario_id,
+                "seller_province": invoice.seller_province,
+                "seller_address": invoice.seller_address,
                 "buyer_name": customer.name if customer else "",
                 "buyer_ntn": customer.ntn if customer else "",
                 "buyer_cnic": customer.cnic if customer else "",
                 "buyer_phone": customer.phone if customer else "",
+                "buyer_address": customer.address if customer else "",
+                "buyer_province": customer.province if customer else None,
+                "buyer_registration_type": customer.registration_type if customer else None,
                 "total_sale_value": invoice.total_sale_value,
                 "total_tax_charged": invoice.total_tax_charged,
                 "total_further_tax": invoice.total_further_tax,
@@ -289,7 +329,18 @@ class InvoiceService:
                         "further_tax": item.further_tax,
                         "total_amount": item.total_amount,
                         "pct_code": item.pct_code,
-                        "discount": item.discount
+                        "discount": item.discount,
+                        "hs_code": item.hs_code,
+                        "uom": item.uom,
+                        "total_values": item.total_values,
+                        "value_sales_excluding_st": item.value_sales_excluding_st,
+                        "fixed_notified_value_or_retail_price": item.fixed_notified_value_or_retail_price,
+                        "sales_tax_withheld_at_source": item.sales_tax_withheld_at_source,
+                        "extra_tax": item.extra_tax,
+                        "sro_schedule_no": item.sro_schedule_no,
+                        "fed_payable": item.fed_payable,
+                        "sale_type": item.sale_type,
+                        "sro_item_serial_no": item.sro_item_serial_no
                     } for item in invoice.items
                 ]
             }

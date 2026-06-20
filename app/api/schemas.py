@@ -6,6 +6,17 @@ class InvoiceItemCreate(BaseModel):
     item_code: str
     item_name: str
     pct_code: Optional[str] = Field(default=None)
+    hs_code: Optional[str] = Field(default=None)
+    uom: Optional[str] = Field(default=None)
+    total_values: float = 0.0
+    value_sales_excluding_st: float = 0.0
+    fixed_notified_value_or_retail_price: float = 0.0
+    sales_tax_withheld_at_source: float = 0.0
+    extra_tax: Optional[str] = Field(default=None)
+    sro_schedule_no: Optional[str] = Field(default=None)
+    fed_payable: float = 0.0
+    sale_type: Optional[str] = Field(default=None)
+    sro_item_serial_no: Optional[str] = Field(default=None)
     quantity: float
     tax_rate: float
     sale_value: float
@@ -20,12 +31,19 @@ class InvoiceItemCreate(BaseModel):
 class InvoiceCreate(BaseModel):
     invoice_number: str
     datetime: dt = Field(default_factory=dt.utcnow)
+    invoice_type: Optional[str] = Field(default=None)
+    invoice_ref_no: Optional[str] = Field(default=None)
+    scenario_id: Optional[str] = Field(default=None)
+    seller_province: Optional[str] = Field(default=None)
+    seller_address: Optional[str] = Field(default=None)
     buyer_name: Optional[str] = Field(default=None)
     buyer_father_name: Optional[str] = Field(default=None)
     buyer_ntn: Optional[str] = Field(default=None)
     buyer_cnic: Optional[str] = Field(default=None)
     buyer_phone: Optional[str] = Field(default=None)
     buyer_address: Optional[str] = Field(default=None)
+    buyer_province: Optional[str] = Field(default=None)
+    buyer_registration_type: Optional[str] = Field(default=None)
     buyer_type: Optional[str] = Field(default="INDIVIDUAL") # Added for dealer support
     payment_mode: str = "Cash"
     discount: float = 0.0

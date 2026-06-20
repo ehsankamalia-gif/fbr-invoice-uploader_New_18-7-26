@@ -104,6 +104,10 @@ class SettingsService:
             "item_code": os.getenv(f"{prefix}_ITEM_CODE", "").strip(),
             "item_name": os.getenv(f"{prefix}_ITEM_NAME", "").strip(),
             "business_name": os.getenv(f"{prefix}_BUSINESS_NAME", "").strip() or "Ehsan Trader",
+            "seller_province": os.getenv(f"{prefix}_SELLER_PROVINCE", "").strip(),
+            "seller_address": os.getenv(f"{prefix}_SELLER_ADDRESS", "").strip(),
+            "seller_cnic": os.getenv(f"{prefix}_SELLER_CNIC", "").strip(),
+            "seller_ntn": os.getenv(f"{prefix}_SELLER_NTN", "").strip(),
         }
         if not data["base_url"]:
             if env.upper() == "SANDBOX":
@@ -128,6 +132,10 @@ class SettingsService:
         item_code: str,
         item_name: str,
         business_name: str,
+        seller_province: str = "",
+        seller_address: str = "",
+        seller_cnic: str = "",
+        seller_ntn: str = "",
     ) -> None:
         env = env.upper()
         prefix = self._env_prefix(env)
@@ -145,6 +153,10 @@ class SettingsService:
             f"{prefix}_ITEM_CODE": item_code,
             f"{prefix}_ITEM_NAME": item_name,
             f"{prefix}_BUSINESS_NAME": business_name,
+            f"{prefix}_SELLER_PROVINCE": seller_province,
+            f"{prefix}_SELLER_ADDRESS": seller_address,
+            f"{prefix}_SELLER_CNIC": seller_cnic,
+            f"{prefix}_SELLER_NTN": seller_ntn,
         }
         self._write_env(payload)
 
@@ -169,6 +181,8 @@ class SettingsService:
                 "item_code": config.item_code,
                 "item_name": config.item_name,
                 "business_name": config.business_name or "Ehsan Trader",
+                "seller_province": getattr(config, 'seller_province', None),
+                "seller_address": getattr(config, 'seller_address', None),
             }
         finally:
             db.close()
@@ -272,7 +286,7 @@ class SettingsService:
         load_dotenv(dotenv_path=self.env_path, override=True)
 
     def save_environment(self, env: str, base_url: str, pos_id: str, usin: str, token: str, tax_rate: str, pct_code: str, 
-                         invoice_type: str, discount: str, item_code: str, item_name: str, secret_key: str = "", business_name: str = "Ehsan Trader"):
+                         invoice_type: str, discount: str, item_code: str, item_name: str, secret_key: str = "", business_name: str = "Ehsan Trader", seller_province: str = "", seller_address: str = "", seller_cnic: str = "", seller_ntn: str = ""):
         env = env.upper()
         if env not in ("SANDBOX", "PRODUCTION"):
             raise ValueError("Environment must be SANDBOX or PRODUCTION")
@@ -301,6 +315,14 @@ class SettingsService:
             config.item_code = item_code
             config.item_name = item_name
             config.business_name = business_name
+            if hasattr(config, 'seller_province'):
+                config.seller_province = seller_province
+            if hasattr(config, 'seller_address'):
+                config.seller_address = seller_address
+            if hasattr(config, 'seller_cnic'):
+                config.seller_cnic = seller_cnic
+            if hasattr(config, 'seller_ntn'):
+                config.seller_ntn = seller_ntn
 
             db.commit()
             saved_to_db = True
@@ -324,6 +346,10 @@ class SettingsService:
             item_code=item_code,
             item_name=item_name,
             business_name=business_name,
+            seller_province=seller_province,
+            seller_address=seller_address,
+            seller_cnic=seller_cnic,
+            seller_ntn=seller_ntn,
         )
 
         after_db = self._get_environment_from_db(env) if saved_to_db else None
@@ -474,6 +500,10 @@ class SettingsService:
                 "item_code": config.item_code,
                 "item_name": config.item_name,
                 "business_name": config.business_name or "Ehsan Trader",
+                "seller_province": getattr(config, 'seller_province', None),
+                "seller_address": getattr(config, 'seller_address', None),
+                "seller_cnic": getattr(config, 'seller_cnic', None),
+                "seller_ntn": getattr(config, 'seller_ntn', None),
             }
         except Exception as e:
             logger.warning(f"Falling back to env-based settings for {env} due to DB error: {e}")
@@ -515,6 +545,10 @@ class SettingsService:
                     "item_code": config.item_code,
                     "item_name": config.item_name,
                     "business_name": config.business_name or "Ehsan Trader",
+                    "seller_province": getattr(config, 'seller_province', None),
+                    "seller_address": getattr(config, 'seller_address', None),
+                    "seller_cnic": getattr(config, 'seller_cnic', None),
+                    "seller_ntn": getattr(config, 'seller_ntn', None),
                 }
                 with self._lock:
                     self._active_settings_cache = dict(result)
@@ -546,6 +580,10 @@ class SettingsService:
             "item_code": "",
             "item_name": "",
             "business_name": "Ehsan Trader",
+            "seller_province": "",
+            "seller_address": "",
+            "seller_cnic": "",
+            "seller_ntn": "",
         }
 
     def get_all_settings(self) -> dict:

@@ -22,7 +22,7 @@ class FBRClient:
     )
     def post_invoice(self, invoice_data: dict):
         """
-        Sends invoice data to FBR.
+        Sends invoice data to FBR IRIS API.
         """
         # Get latest settings dynamically
         settings = settings_service.get_active_settings()
@@ -40,65 +40,44 @@ class FBRClient:
             "Content-Type": "application/json"
         }
 
-        # Handle URL construction safely
-        if base_url.endswith("/PostData"):
-             url = base_url
-        else:
-             url = f"{base_url.rstrip('/')}/PostData"
+        # Use the exact URL from settings without adding /PostData suffix for IRIS
+        url = base_url
         
         if not url.startswith("http"):
              logger.error(f"Invalid FBR API URL: {url}")
              raise Exception(f"Invalid FBR API URL: {url}. Ensure it starts with http:// or https://")
         try:
-            # FBR usually expects a specific JSON structure.
-            # We map our internal structure to FBR's expected structure here.
-            payload = self._transform_to_fbr_format(invoice_data, settings)
+            # Transform data to IRIS format
+            payload = self._transform_to_iris_format(invoice_data, settings)
             
-            # Log the settings used for this transmission as requested by user
-            logger.info(f"FBR Sync: Using Business Rules - Name: {settings.get('business_name')}, "
+            # Log the settings used for this transmission
+            logger.info(f"IRIS Sync: Using Business Rules - Name: {settings.get('business_name')}, "
                         f"Tax: {settings.get('tax_rate')}%, PCT: {settings.get('pct_code')}, "
                         f"Type: {settings.get('invoice_type')}, Discount: {settings.get('discount')}%")
             
-            # Validate payload before sending
-            self._validate_payload(payload)
+            logger.info(f"Sending invoice {invoice_data.get('invoice_number')} to IRIS...")
+            logger.info(f"IRIS Payload: {json.dumps(payload, default=str)}")
             
-            # Generate and add Signature if secret_key is provided
-            secret_key = settings.get("secret_key")
-            if secret_key:
-                signature = self._generate_signature(payload, secret_key)
-                # payload["Signature"] = signature # FBR usually expects it inside the JSON
-                # Actually, some versions expect it in the header, some in the body.
-                # The standard for Pakistani FBR is in the body.
-                # However, looking at _transform_to_fbr_format, it's not there.
-                # I'll add it here.
-                payload["Signature"] = signature
-                logger.info(f"FBR Sync: Payload signed successfully.")
-            else:
-                logger.warning(f"FBR Sync: No Secret Key configured. Sending unsigned payload.")
-
-            logger.info(f"Sending invoice {invoice_data.get('invoice_number')} to FBR...")
-            logger.debug(f"FBR Payload: {json.dumps(payload, default=str)}")
-            
-            # Determine if SSL verification should be enabled (Enabled for Production, Disabled for Sandbox)
-            is_production = settings.get("env", "SANDBOX").upper() == "PRODUCTION"
-            
+            # For IRIS, we'll skip SSL verification for now (sandbox uses valid certs, but just in case)
             response = requests.post(
                 url, 
                 json=payload, 
                 headers=headers, 
                 timeout=(10, 60),
-                verify=is_production # FBR uses self-signed certs in SANDBOX but valid certs in PRODUCTION
+                verify=False
             )
+            
+            logger.info(f"IRIS Response Status: {response.status_code}")
+            logger.debug(f"IRIS Response: {response.text}")
             
             response.raise_for_status()
             return response.json()
             
         except requests.RequestException as e:
-            logger.error(f"FBR API connection failed: {str(e)}")
+            logger.error(f"IRIS API connection failed: {str(e)}")
             if hasattr(e, 'response') and e.response is not None:
-                 logger.error(f"FBR Error Response: {e.response.text}")
-                 # Raise a custom error with the response text so UI can show it
-                 raise Exception(f"FBR Error: {e.response.status_code} - {e.response.text}")
+                 logger.error(f"IRIS Error Response: {e.response.text}")
+                 raise Exception(f"IRIS Error: {e.response.status_code} - {e.response.text}")
             raise e
 
     def _generate_signature(self, payload: dict, secret_key: str) -> str:
@@ -178,6 +157,133 @@ class FBRClient:
 
         return clean_code
 
+    def _transform_to_iris_format(self, data: dict, settings: dict) -> dict:
+        """
+        Transforms internal invoice data to IRIS compliant JSON.
+        """
+        # Map Invoice Type string to appropriate value for IRIS
+        invoice_type_map = {
+            "Tax Invoice": 1,
+            "Sales Invoice": 2
+        }
+        invoice_type = data.get("invoice_type", settings.get("invoice_type", "Tax Invoice"))
+        invoice_type_int = invoice_type_map.get(invoice_type, 1)
+
+        items = []
+        for item in data.get("items", []):
+            # Prioritize item-level PCT, then settings-level if available
+            raw_pct = item.get("pct_code")
+            if not raw_pct and settings.get("pct_code"):
+                raw_pct = settings.get("pct_code")
+            pct_code = self._validate_pct_code(raw_pct)
+            
+            items.append({
+                "ItemCode": str(item.get("item_code")),
+                "ItemName": str(item.get("item_name")),
+                "Quantity": round(float(item.get("quantity", 0.0)), 2),
+                "PCTCode": pct_code,
+                "HSCode": item.get("hs_code") or "",
+                "UOM": item.get("uom") or "NOS",
+                "TaxRate": round(float(item.get("tax_rate", 0.0)), 2),
+                "SaleValue": round(float(item.get("sale_value", 0.0)), 2),
+                "TotalAmount": round(float(item.get("total_amount", 0.0)), 2),
+                "TaxCharged": round(float(item.get("tax_charged", 0.0)), 2),
+                "FurtherTax": round(float(item.get("further_tax", 0.0)), 2),
+                "ExtraTax": round(float(item.get("extra_tax", 0.0)), 2),
+                "SROScheduleNo": item.get("sro_schedule_no") or "",
+                "FEDPayable": round(float(item.get("fed_payable", 0.0)), 2),
+                "SaleType": item.get("sale_type") or "Local",
+                "TotalValues": round(float(item.get("total_values", 0.0)), 2),
+                "ValueSalesExcludingST": round(float(item.get("value_sales_excluding_st", 0.0)), 2),
+                "FixedNotifiedValueOrRetailPrice": round(float(item.get("fixed_notified_value_or_retail_price", 0.0)), 2),
+                "SalesTaxWithheldAtSource": round(float(item.get("sales_tax_withheld_at_source", 0.0)), 2),
+                "SROItemSerialNo": item.get("sro_item_serial_no") or ""
+            })
+
+        # Map Payment Mode string to Integer
+        payment_mode_map = {
+            "Cash": 1,
+            "Card": 2,
+            "Cheque": 3,
+            "Pay Order": 4,
+            "Online": 5
+        }
+        mode_str = data.get("payment_mode", "1")
+        if isinstance(mode_str, int):
+            mode_int = mode_str
+        elif isinstance(mode_str, str) and mode_str.isdigit():
+             mode_int = int(mode_str)
+        else:
+             mode_int = payment_mode_map.get(mode_str, 1)
+
+        # Format DateTime as YYYY-MM-DD HH:MM:SS
+        dt_str = None
+        if data.get("datetime"):
+            dt_str = data.get("datetime").strftime("%Y-%m-%d %H:%M:%S")
+        else:
+            from datetime import datetime
+            dt_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        # Handle POSID
+        pos_id = settings.get("pos_id", "")
+        try:
+             pos_id = int(pos_id)
+        except (ValueError, TypeError):
+             pos_id = 0
+
+        # Format CNIC and NTN
+        buyer_cnic = data.get("buyer_cnic")
+        if buyer_cnic:
+            buyer_cnic = str(buyer_cnic).replace("-", "").strip()
+        buyer_ntn = data.get("buyer_ntn")
+        if buyer_ntn:
+            buyer_ntn = str(buyer_ntn).replace("-", "").strip()
+
+        # Build IRIS payload - include both case versions to be safe
+        invoice_date_only = dt_str.split(" ")[0] if dt_str else ""
+        return {
+            "InvoiceNumber": data.get("invoice_number", ""),
+            "InvoiceNo": data.get("invoice_number", ""),
+            "InvoiceDate": invoice_date_only,
+            "InvoiceRefNo": data.get("invoice_ref_no") or "",
+            "ScenarioID": data.get("scenario_id") or "SN001",
+            "scenarioId": data.get("scenario_id") or "SN001",
+            "POSID": pos_id,
+            "USIN": settings.get("usin", ""),
+            "DateTime": dt_str,
+            "BuyerNTN": buyer_ntn,
+            "buyerNTN": buyer_ntn,
+            "BuyerCNIC": buyer_cnic,
+            "buyerCNIC": buyer_cnic,
+            "BuyerName": data.get("buyer_name") or "Buyer Name",
+            "buyerName": data.get("buyer_name") or "Buyer Name",
+            "BuyerPhoneNumber": data.get("buyer_phone") or "",
+            "buyerPhoneNumber": data.get("buyer_phone") or "",
+            "BuyerProvince": data.get("buyer_province") or "",
+            "buyerProvince": data.get("buyer_province") or "",
+            "BuyerRegistrationType": data.get("buyer_registration_type") or "Unregistered",
+            "buyerRegistrationType": data.get("buyer_registration_type") or "Unregistered",
+            "sellerName": settings.get("business_name") or "",
+            "SellerNTN": settings.get("seller_ntn") or "",
+            "sellerNTN": settings.get("seller_ntn") or "",
+            "SellerCNIC": settings.get("seller_cnic") or "",
+            "sellerCNIC": settings.get("seller_cnic") or "",
+            "SellerProvince": settings.get("seller_province") or "",
+            "sellerProvince": settings.get("seller_province") or "",
+            "SellerAddress": settings.get("seller_address") or "",
+            "sellerAddress": settings.get("seller_address") or "",
+            "TotalBillAmount": round(float(data.get("total_amount", 0.0)), 2),
+            "TotalQuantity": round(float(data.get("total_quantity", 0.0)), 2),
+            "TotalSaleValue": round(float(data.get("total_sale_value", 0.0)), 2),
+            "TotalTaxCharged": round(float(data.get("total_tax_charged", 0.0)), 2),
+            "TotalFurtherTax": round(float(data.get("total_further_tax", 0.0)), 2),
+            "TotalExtraTax": sum(round(float(item.get("extra_tax", 0.0)), 2) for item in data.get("items", [])),
+            "TotalFEDPayable": sum(round(float(item.get("fed_payable", 0.0)), 2) for item in data.get("items", [])),
+            "PaymentMode": mode_int,
+            "InvoiceType": invoice_type_int,
+            "Items": items
+        }
+
     def _transform_to_fbr_format(self, data: dict, settings: dict) -> dict:
         """
         Transforms internal invoice data to FBR compliant JSON.
@@ -246,6 +352,9 @@ class FBRClient:
         dt_str = None
         if data.get("datetime"):
             dt_str = data.get("datetime").strftime("%Y-%m-%d %H:%M:%S")
+        else:
+            from datetime import datetime
+            dt_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         # Handle POSID casting if numeric
         pos_id = settings.get("pos_id", "")

@@ -36,7 +36,9 @@ from app.db.models import (
     ReportTemplate,
     ReportSchedule,
     ReportRun,
-    PrintTemplateLayout
+    PrintTemplateLayout,
+    ScenarioTestRecord,
+    ScenarioTestItem
 )
 import logging
 
@@ -356,6 +358,9 @@ def run_migrations():
                 (13, "Make installment_no nullable in finance_installments", _migration_v13_nullable_installment_no),
                 (14, "Make due_date nullable in finance_installments", _migration_v14_nullable_due_date),
                 (15, "Make finance fields nullable and add defaults", _migration_v15_comprehensive_finance_fix),
+                (16, "Add IRIS payload fields (scenario, province, etc.)", _migration_v16_add_iris_fields),
+                (17, "Add seller_cnic and seller_ntn to fbr_configurations", _migration_v17_add_seller_id_fields),
+                (18, "Add scenario test tables (strict data isolation)", _migration_v18_add_scenario_test_tables),
             ]
 
             for version, description, func in migrations:
@@ -728,6 +733,89 @@ def _migration_v15_comprehensive_finance_fix(conn) -> bool:
         return True
     except Exception as e:
         logger.error(f"Migration v15 failed: {e}", exc_info=True)
+        return False
+
+def _migration_v16_add_iris_fields(conn) -> bool:
+    """Adds IRIS-specific fields (seller_province, seller_address) to fbr_configurations."""
+    try:
+        # Add seller_province
+        try:
+            conn.execute(text("SELECT seller_province FROM fbr_configurations LIMIT 1"))
+        except Exception:
+            logger.info("Adding column 'seller_province' to 'fbr_configurations'...")
+            conn.execute(text("ALTER TABLE fbr_configurations ADD COLUMN seller_province VARCHAR(100)"))
+            try: conn.commit()
+            except: pass
+        
+        # Add seller_address
+        try:
+            conn.execute(text("SELECT seller_address FROM fbr_configurations LIMIT 1"))
+        except Exception:
+            logger.info("Adding column 'seller_address' to 'fbr_configurations'...")
+            conn.execute(text("ALTER TABLE fbr_configurations ADD COLUMN seller_address VARCHAR(255)"))
+            try: conn.commit()
+            except: pass
+        
+        return True
+    except Exception as e:
+        logger.error(f"Migration v16 failed: {e}", exc_info=True)
+        return False
+
+def _migration_v17_add_seller_id_fields(conn) -> bool:
+    """Adds seller_cnic and seller_ntn fields to fbr_configurations."""
+    try:
+        # Add seller_cnic
+        try:
+            conn.execute(text("SELECT seller_cnic FROM fbr_configurations LIMIT 1"))
+        except Exception:
+            logger.info("Adding column 'seller_cnic' to 'fbr_configurations'...")
+            conn.execute(text("ALTER TABLE fbr_configurations ADD COLUMN seller_cnic VARCHAR(20)"))
+            try: conn.commit()
+            except: pass
+        
+        # Add seller_ntn
+        try:
+            conn.execute(text("SELECT seller_ntn FROM fbr_configurations LIMIT 1"))
+        except Exception:
+            logger.info("Adding column 'seller_ntn' to 'fbr_configurations'...")
+            conn.execute(text("ALTER TABLE fbr_configurations ADD COLUMN seller_ntn VARCHAR(20)"))
+            try: conn.commit()
+            except: pass
+        
+        return True
+    except Exception as e:
+        logger.error(f"Migration v17 failed: {e}", exc_info=True)
+        return False
+
+def _migration_v18_add_scenario_test_tables(conn) -> bool:
+    """Creates scenario_test_records and scenario_test_items tables with strict data isolation."""
+    try:
+        is_sqlite = "sqlite" in str(engine.url)
+        tables = [
+            ("scenario_test_records", ScenarioTestRecord.__table__),
+            ("scenario_test_items", ScenarioTestItem.__table__),
+        ]
+        
+        for table_name, table in tables:
+            try:
+                if is_sqlite:
+                    result = conn.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name=:t"), {"t": table_name}).fetchone()
+                else:
+                    result = conn.execute(text("SHOW TABLES LIKE :t"), {"t": table_name}).fetchone()
+            except Exception:
+                result = None
+                
+            if not result:
+                logger.info(f"Creating table '{table_name}'...")
+                table.create(bind=conn)
+                try:
+                    conn.commit()
+                except Exception:
+                    pass
+        
+        return True
+    except Exception as e:
+        logger.error(f"Migration v18 failed: {e}", exc_info=True)
         return False
 
 def get_db():

@@ -44,6 +44,8 @@ class Customer(Base):
     ntn = Column(String(20), nullable=True)
     phone = Column(String(20), nullable=True)
     address = Column(String(255), nullable=True)
+    province = Column(String(100), nullable=True)
+    registration_type = Column(String(20), nullable=True)
     type = Column(String(20), default=CustomerType.INDIVIDUAL)
     is_deleted = Column(Boolean, default=False)
     
@@ -74,6 +76,11 @@ class Invoice(Base):
     pos_id = Column(String(20), nullable=False)
     usin = Column(String(50), nullable=False) # Updated to be Unique in context, but FBR allows multiple? USIN is unique POS ID basically.
     datetime = Column(DateTime, default=dt.datetime.utcnow)
+    invoice_type = Column(String(50), nullable=True)
+    invoice_ref_no = Column(String(50), nullable=True)
+    scenario_id = Column(String(20), nullable=True)
+    seller_province = Column(String(100), nullable=True)
+    seller_address = Column(String(255), nullable=True)
     
     customer_id = Column(Integer, ForeignKey("customers.id"), nullable=True)
     customer = relationship("Customer", back_populates="invoices")
@@ -109,6 +116,17 @@ class InvoiceItem(Base):
     item_code = Column(String(50), nullable=False)
     item_name = Column(String(100), nullable=False)
     pct_code = Column(String(20), nullable=True)
+    hs_code = Column(String(20), nullable=True)
+    uom = Column(String(20), nullable=True)
+    total_values = Column(Float, default=0.0)
+    value_sales_excluding_st = Column(Float, default=0.0)
+    fixed_notified_value_or_retail_price = Column(Float, default=0.0)
+    sales_tax_withheld_at_source = Column(Float, default=0.0)
+    extra_tax = Column(String(50), nullable=True)
+    sro_schedule_no = Column(String(50), nullable=True)
+    fed_payable = Column(Float, default=0.0)
+    sale_type = Column(String(50), nullable=True)
+    sro_item_serial_no = Column(String(50), nullable=True)
     
     quantity = Column(Float, nullable=False)
     tax_rate = Column(Float, nullable=False)
@@ -316,6 +334,10 @@ class FBRConfiguration(Base):
     item_code = Column(String(50), nullable=True)
     item_name = Column(String(100), nullable=True)
     business_name = Column(String(100), nullable=True, default="Ehsan Trader")
+    seller_province = Column(String(100), nullable=True)
+    seller_address = Column(String(255), nullable=True)
+    seller_cnic = Column(String(20), nullable=True)
+    seller_ntn = Column(String(20), nullable=True)
     
     updated_at = Column(DateTime, default=dt.datetime.utcnow, onupdate=dt.datetime.utcnow)
 
@@ -790,4 +812,109 @@ class FinanceLedger(Base):
 
     customer = relationship("Customer")
     sale = relationship("FinanceCreditSale")
+
+
+# --- Scenario Testing Tables ---
+class ScenarioTestRecord(Base):
+    """
+    Dedicated, independent table for storing scenario testing records.
+    NO foreign keys to main invoice tables - strict data isolation.
+    """
+    __tablename__ = "scenario_test_records"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    test_reference_number = Column(String(50), unique=True, index=True, nullable=False)
+    scenario_id = Column(String(20), nullable=False, index=True)
+    scenario_description = Column(String(255), nullable=True)
+    
+    # Test Execution Metadata
+    executed_at = Column(DateTime, default=dt.datetime.utcnow, index=True)
+    status = Column(String(20), default="PENDING", index=True)  # PENDING, SUCCESS, FAILED
+    execution_time_ms = Column(Integer, nullable=True)
+    
+    # Motorcycle Test Details (no FK to motorcycles table)
+    motorcycle_model = Column(String(50), nullable=True)
+    motorcycle_vin = Column(String(50), nullable=True)  # Optional, for testing only
+    motorcycle_chassis = Column(String(50), nullable=True)
+    
+    # Buyer Test Details (no FK to customers table)
+    buyer_name = Column(String(100), nullable=True)
+    buyer_cnic = Column(String(20), nullable=True)
+    buyer_ntn = Column(String(20), nullable=True)
+    buyer_phone = Column(String(20), nullable=True)
+    buyer_province = Column(String(100), nullable=True)
+    buyer_registration_type = Column(String(20), nullable=True)
+    
+    # FBR Test Configuration
+    environment_used = Column(String(20), nullable=True)  # SANDBOX, PRODUCTION
+    fbr_auth_token = Column(String(500), nullable=True)  # Masked for security
+    base_url_used = Column(String(255), nullable=True)
+    pct_code_used = Column(String(20), nullable=True)
+    tax_rate_used = Column(Float, nullable=True)
+    
+    # Financial Test Data
+    total_sale_value = Column(Float, nullable=False)
+    total_tax_charged = Column(Float, nullable=False)
+    total_further_tax = Column(Float, default=0.0)
+    total_quantity = Column(Float, nullable=False)
+    total_amount = Column(Float, nullable=False)
+    discount_used = Column(Float, default=0.0)
+    payment_mode = Column(String(20), default="Cash")
+    
+    # FBR Response Details
+    fbr_response_code = Column(String(10), nullable=True)
+    fbr_response_message = Column(String(500), nullable=True)
+    fbr_full_response = Column(JSON, nullable=True)
+    fbr_invoice_number_returned = Column(String(50), nullable=True)
+    is_successful_sync = Column(Boolean, default=False)
+    
+    # Strict Isolation Constraint - No FKs to main tables
+    __table_args__ = (
+        # Ensure test data is clearly marked
+        Index('idx_scenario_test_env', 'environment_used', 'executed_at'),
+        Index('idx_scenario_test_status', 'status', 'scenario_id'),
+        # Constraint: no invoice_number prefix that matches production pattern
+    )
+    
+    # Relationship to test items (also independent)
+    items = relationship("ScenarioTestItem", back_populates="test_record", cascade="all, delete-orphan")
+
+
+class ScenarioTestItem(Base):
+    """
+    Independent table for scenario test items. No links to invoice_items or motorcycles tables.
+    """
+    __tablename__ = "scenario_test_items"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    test_record_id = Column(Integer, ForeignKey("scenario_test_records.id"), nullable=False)
+    
+    # Test Item Details (independent of production tables)
+    test_item_code = Column(String(50), nullable=False)
+    test_item_name = Column(String(100), nullable=False)
+    test_pct_code = Column(String(20), nullable=True)
+    test_hs_code = Column(String(20), nullable=True)
+    test_uom = Column(String(20), nullable=True)
+    
+    # Test Quantities & Pricing
+    test_quantity = Column(Float, nullable=False)
+    test_tax_rate = Column(Float, nullable=False)
+    test_sale_value = Column(Float, nullable=False)
+    test_total_amount = Column(Float, nullable=False)
+    test_tax_charged = Column(Float, nullable=False)
+    test_further_tax = Column(Float, default=0.0)
+    test_discount = Column(Float, default=0.0)
+    
+    # Other FBR-specific test fields
+    test_sro_schedule_no = Column(String(50), nullable=True)
+    test_fed_payable = Column(Float, default=0.0)
+    test_sale_type = Column(String(50), nullable=True)
+    test_sro_item_serial_no = Column(String(50), nullable=True)
+    test_value_sales_excluding_st = Column(Float, default=0.0)
+    test_fixed_notified_value_or_retail_price = Column(Float, default=0.0)
+    test_sales_tax_withheld_at_source = Column(Float, default=0.0)
+    test_extra_tax = Column(String(50), nullable=True)
+    
+    # Relationship to test record
+    test_record = relationship("ScenarioTestRecord", back_populates="items")
 

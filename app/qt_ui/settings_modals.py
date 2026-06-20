@@ -279,7 +279,11 @@ class FBRSecurityDialog(BaseSettingsDialog):
                 discount=existing.get("discount", "0.0"),
                 item_code=existing.get("item_code", "MOTO"),
                 item_name=existing.get("item_name", "Motorcycle"),
-                business_name=existing.get("business_name", "Ehsan Trader")
+                business_name=existing.get("business_name", "Ehsan Trader"),
+                seller_province=existing.get("seller_province", ""),
+                seller_address=existing.get("seller_address", ""),
+                seller_cnic=existing.get("seller_cnic", ""),
+                seller_ntn=existing.get("seller_ntn", "")
             )
             settings_service.set_active_environment(env)
             self._show_success("Security Settings Saved", "FBR API configuration updated successfully.")
@@ -330,6 +334,29 @@ class BusinessPreferencesDialog(BaseSettingsDialog):
         self.discount.setRange(0, 100)
         layout.addWidget(self.discount, 6, 1)
         
+        layout.addWidget(QLabel("Seller Province:"), 7, 0)
+        self.seller_province = QComboBox()
+        self.seller_province.addItems([
+            "Punjab", "Sindh", "Khyber Pakhtunkhwa", "Balochistan", 
+            "Islamabad Capital Territory", "Gilgit-Baltistan", "Azad Jammu and Kashmir"
+        ])
+        layout.addWidget(self.seller_province, 7, 1)
+        
+        layout.addWidget(QLabel("Seller Address:"), 8, 0)
+        self.seller_address = QLineEdit()
+        self.seller_address.setPlaceholderText("Enter your business address")
+        layout.addWidget(self.seller_address, 8, 1)
+        
+        layout.addWidget(QLabel("Seller CNIC:"), 9, 0)
+        self.seller_cnic = QLineEdit()
+        self.seller_cnic.setPlaceholderText("13-digit CNIC (e.g. 1234567890123)")
+        layout.addWidget(self.seller_cnic, 9, 1)
+        
+        layout.addWidget(QLabel("Seller NTN:"), 10, 0)
+        self.seller_ntn = QLineEdit()
+        self.seller_ntn.setPlaceholderText("7-digit NTN")
+        layout.addWidget(self.seller_ntn, 10, 1)
+        
         self.content_layout.addLayout(layout)
 
     def _load_data(self):
@@ -343,6 +370,15 @@ class BusinessPreferencesDialog(BaseSettingsDialog):
             self.item_name.setText(data.get("item_name", "Honda"))
             self.invoice_type.setCurrentText(data.get("invoice_type", "Standard"))
             self.discount.setValue(float(data.get("discount", 0.0)))
+            # Load seller province and address
+            seller_province = data.get("seller_province", "")
+            if seller_province:
+                index = self.seller_province.findText(seller_province)
+                if index >= 0:
+                    self.seller_province.setCurrentIndex(index)
+            self.seller_address.setText(data.get("seller_address", ""))
+            self.seller_cnic.setText(data.get("seller_cnic", ""))
+            self.seller_ntn.setText(data.get("seller_ntn", ""))
 
     def save_settings(self):
         env = settings_service.get_active_environment()
@@ -360,7 +396,11 @@ class BusinessPreferencesDialog(BaseSettingsDialog):
                 discount=str(self.discount.value()),
                 item_code=self.item_code.text().strip(),
                 item_name=self.item_name.text().strip(),
-                business_name=self.business_name.text().strip()
+                business_name=self.business_name.text().strip(),
+                seller_province=self.seller_province.currentText(),
+                seller_address=self.seller_address.text().strip(),
+                seller_cnic=self.seller_cnic.text().strip(),
+                seller_ntn=self.seller_ntn.text().strip()
             )
             self._show_success("Preferences Saved", "Business rules and preferences updated.")
             self.accept()

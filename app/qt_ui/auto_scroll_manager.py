@@ -8,6 +8,7 @@ from PyQt6.QtGui import (
 from PyQt6.QtWidgets import (
     QScrollArea, QTableView, QTableWidget, QTextEdit, QWidget, QAbstractScrollArea
 )
+from PyQt6 import sip
 import math
 
 
@@ -48,11 +49,14 @@ class AutoScrollManager(QObject):
         
     def uninstall_from_widget(self):
         """Remove auto-scroll functionality from the widget"""
-        if self._watched_widget:
-            self._watched_widget.removeEventFilter(self)
-            self._watched_widget = None
-            self._target_widget = None
-            self._stop_auto_scroll()
+        if self._watched_widget and not sip.isdeleted(self._watched_widget):
+            try:
+                self._watched_widget.removeEventFilter(self)
+            except RuntimeError:
+                pass  # Widget already deleted
+        self._watched_widget = None
+        self._target_widget = None
+        self._stop_auto_scroll()
             
     def eventFilter(self, watched: QWidget, event: QEvent):
         """Handle events for the watched widget"""
@@ -111,8 +115,11 @@ class AutoScrollManager(QObject):
         self._scroll_timer.stop()
         
         # Restore cursor to normal
-        if self._watched_widget:
-            self._watched_widget.unsetCursor()
+        if self._watched_widget and not sip.isdeleted(self._watched_widget):
+            try:
+                self._watched_widget.unsetCursor()
+            except RuntimeError:
+                pass
             
     def _do_auto_scroll(self):
         """

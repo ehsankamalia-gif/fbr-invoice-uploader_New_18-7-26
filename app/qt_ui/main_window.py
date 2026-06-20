@@ -113,6 +113,7 @@ from app.core.version_manager import VersionManager
 from app.updater.updater_manager import UpdaterManager
 from app.qt_ui.whatsapp_campaign_widget import WhatsAppCampaignWidget
 from app.qt_ui.dms_automation_page import DMSAutomationPage
+from app.qt_ui.scenario_testing_page import ScenarioTestingPage
 
 
 @dataclass
@@ -1204,6 +1205,7 @@ class MainWindow(QMainWindow):
         self._add_page("settings", self._create_settings_page(), "Settings")
         self._add_page("welcome", self._create_welcome_page(), "Welcome")
         self._add_page("dms_automation", self._create_dms_automation_page(), "DMS Automation")
+        self._add_page("scenario_testing", ScenarioTestingPage(self), "Scenario Testing")
 
         nav_layout.addSpacing(10)
         
@@ -1225,11 +1227,12 @@ class MainWindow(QMainWindow):
             "captured_data": "📁",
             "print_document": "🖨️",
             "dms_automation": "🤖",
+            "scenario_testing": "🧪",
         }
 
         self.menu_groups = {
             "GENERAL": ["dashboard", "welcome"],
-            "SALES": ["invoice", "reports", "advance_booking", "credit_ledger", "print_document"],
+            "SALES": ["invoice", "reports", "advance_booking", "credit_ledger", "print_document", "scenario_testing"],
             "INVENTORY": ["inventory", "prices", "spare_ledger", "captured_data"],
             "DIRECTORY": ["customers", "dealers"],
             "AUTOMATION": ["dms_automation"],
@@ -2931,6 +2934,89 @@ class MainWindow(QMainWindow):
         group2_layout.addWidget(self.invoice_quantity_spin, 3, 3)
 
         container_layout.addWidget(group2)
+
+        # --- Group 2.5: IRIS Specific Fields ---
+        group_iris = QFrame()
+        group_iris.setObjectName("formGroup")
+        group_iris_layout = QGridLayout(group_iris)
+        group_iris_layout.setContentsMargins(20, 25, 20, 20)
+        group_iris_layout.setHorizontalSpacing(20)
+        group_iris_layout.setVerticalSpacing(15)
+
+        g_iris_title = QLabel("IRIS Invoice Details")
+        g_iris_title.setObjectName("groupTitle")
+        group_iris_layout.addWidget(g_iris_title, 0, 0, 1, 4)
+
+        # Scenario ID
+        group_iris_layout.addWidget(QLabel("Scenario ID"), 1, 0)
+        self.invoice_scenario_combo = QComboBox()
+        self.invoice_scenario_combo.addItems(["SN001", "SN002", "SN003", "SN004", "SN005"])
+        self.invoice_scenario_combo.setCurrentText("SN001")
+        group_iris_layout.addWidget(self.invoice_scenario_combo, 1, 1)
+
+        # Invoice Type
+        group_iris_layout.addWidget(QLabel("Invoice Type"), 1, 2)
+        self.invoice_type_combo = QComboBox()
+        self.invoice_type_combo.addItems(["Tax Invoice", "Sales Invoice"])
+        self.invoice_type_combo.setCurrentText("Tax Invoice")
+        group_iris_layout.addWidget(self.invoice_type_combo, 1, 3)
+
+        # Invoice Reference Number
+        group_iris_layout.addWidget(QLabel("Invoice Ref. Number"), 2, 0)
+        self.invoice_ref_input = QLineEdit()
+        self.invoice_ref_input.setPlaceholderText("Optional: Enter reference number")
+        group_iris_layout.addWidget(self.invoice_ref_input, 2, 1)
+
+        # Buyer Province
+        group_iris_layout.addWidget(QLabel("Buyer Province"), 2, 2)
+        self.invoice_buyer_province_combo = QComboBox()
+        self.invoice_buyer_province_combo.addItems([
+            "Punjab", "Sindh", "Khyber Pakhtunkhwa", "Balochistan", 
+            "Islamabad Capital Territory", "Gilgit-Baltistan", "Azad Jammu and Kashmir"
+        ])
+        group_iris_layout.addWidget(self.invoice_buyer_province_combo, 2, 3)
+
+        # Buyer Registration Type
+        group_iris_layout.addWidget(QLabel("Buyer Registration Type"), 3, 0)
+        self.invoice_buyer_reg_type_combo = QComboBox()
+        self.invoice_buyer_reg_type_combo.addItems(["Registered", "Unregistered"])
+        self.invoice_buyer_reg_type_combo.setCurrentText("Unregistered")
+        group_iris_layout.addWidget(self.invoice_buyer_reg_type_combo, 3, 1)
+
+        # HS Code
+        group_iris_layout.addWidget(QLabel("HS Code"), 3, 2)
+        self.invoice_hs_code_input = QLineEdit()
+        self.invoice_hs_code_input.setPlaceholderText("e.g. 8711.2010")
+        group_iris_layout.addWidget(self.invoice_hs_code_input, 3, 3)
+
+        # UOM (Unit of Measurement)
+        group_iris_layout.addWidget(QLabel("UOM"), 4, 0)
+        self.invoice_uom_combo = QComboBox()
+        self.invoice_uom_combo.addItems(["NOS", "KG", "LTR", "MTR", "PCS"])
+        self.invoice_uom_combo.setCurrentText("NOS")
+        group_iris_layout.addWidget(self.invoice_uom_combo, 4, 1)
+
+        # Extra Tax
+        group_iris_layout.addWidget(QLabel("Extra Tax"), 4, 2)
+        self.invoice_extra_tax_spin = QDoubleSpinBox()
+        self.invoice_extra_tax_spin.setRange(0, 99999999)
+        self.invoice_extra_tax_spin.setDecimals(2)
+        group_iris_layout.addWidget(self.invoice_extra_tax_spin, 4, 3)
+
+        # SRO Schedule Number
+        group_iris_layout.addWidget(QLabel("SRO Schedule No."), 5, 0)
+        self.invoice_sro_schedule_input = QLineEdit()
+        self.invoice_sro_schedule_input.setPlaceholderText("Optional: Enter SRO schedule number")
+        group_iris_layout.addWidget(self.invoice_sro_schedule_input, 5, 1)
+
+        # Sale Type
+        group_iris_layout.addWidget(QLabel("Sale Type"), 5, 2)
+        self.invoice_sale_type_combo = QComboBox()
+        self.invoice_sale_type_combo.addItems(["Local", "Export", "Import", "Other"])
+        self.invoice_sale_type_combo.setCurrentText("Local")
+        group_iris_layout.addWidget(self.invoice_sale_type_combo, 5, 3)
+
+        container_layout.addWidget(group_iris)
 
         # --- Group 3: Pricing & Summary ---
         self.invoice_pricing_group = QFrame()
@@ -6130,15 +6216,34 @@ class MainWindow(QMainWindow):
         engine = self.invoice_engine_input.text().strip().upper()
         model_name = self.invoice_model_combo.currentText().strip()
         color = self.invoice_color_combo.currentText().strip()
+        scenario_id = self.invoice_scenario_combo.currentText().strip()
+        invoice_type = self.invoice_type_combo.currentText().strip()
+        invoice_ref = self.invoice_ref_input.text().strip()
+        hs_code = self.invoice_hs_code_input.text().strip()
+        uom = self.invoice_uom_combo.currentText().strip()
+        extra_tax = float(self.invoice_extra_tax_spin.value())
+        sro_schedule = self.invoice_sro_schedule_input.text().strip()
+        sale_type = self.invoice_sale_type_combo.currentText().strip()
+        buyer_province = self.invoice_buyer_province_combo.currentText().strip()
+        buyer_reg_type = self.invoice_buyer_reg_type_combo.currentText().strip()
         
         settings = settings_service.get_active_settings()
         sales_tax_rate = float(settings.get("tax_rate", 18.0))
         fbr_item_name_base = settings.get("item_name", "Motorcycle") or "Motorcycle"
         fbr_item_code_base = settings.get("item_code", "MOTO") or "MOTO"
         fbr_pct_code = settings.get("pct_code", "8711.2010") or "8711.2010"
+        seller_province = settings.get("seller_province", "")
+        seller_address = settings.get("seller_address", "")
         
         final_item_name = f"{fbr_item_name_base} {model_name} {color}"
         final_item_code = f"{fbr_item_code_base}-{model_name}-{color}"
+        
+        # Calculate additional item fields
+        total_values = amount_excl * qty
+        value_sales_excluding_st = amount_excl
+        fixed_notified_value_or_retail_price = amount_excl
+        sales_tax_withheld_at_source = 0.0
+        fed_payable = 0.0
         
         item = InvoiceItemCreate(
             item_code=final_item_code,
@@ -6153,6 +6258,17 @@ class MainWindow(QMainWindow):
             engine_number=engine,
             model_name=model_name,
             color=color,
+            hs_code=hs_code,
+            uom=uom,
+            total_values=total_values,
+            value_sales_excluding_st=value_sales_excluding_st,
+            fixed_notified_value_or_retail_price=fixed_notified_value_or_retail_price,
+            sales_tax_withheld_at_source=sales_tax_withheld_at_source,
+            extra_tax=extra_tax,
+            sro_schedule_no=sro_schedule,
+            fed_payable=fed_payable,
+            sale_type=sale_type,
+            sro_item_serial_no=None,
         )
         
         inv_data = InvoiceCreate(
@@ -6165,6 +6281,13 @@ class MainWindow(QMainWindow):
             buyer_ntn=buyer_ntn,
             buyer_type=CustomerType.DEALER if self._is_dealer_selected else CustomerType.INDIVIDUAL,
             payment_mode=payment_mode,
+            invoice_type=invoice_type,
+            invoice_ref_no=invoice_ref,
+            scenario_id=scenario_id,
+            buyer_province=buyer_province,
+            buyer_registration_type=buyer_reg_type,
+            seller_province=seller_province,
+            seller_address=seller_address,
             items=[item],
         )
 
