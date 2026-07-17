@@ -1,8 +1,8 @@
 @echo off
 setlocal enabledelayedexpansion
 for /f "tokens=*" %%b in ('git branch --show-current') do set CUR_BRANCH=%%b
-if /i not "!CUR_BRANCH!"=="main" (
-    echo Current branch is "!CUR_BRANCH!". Please switch to "main" before building.
+if /i not "!CUR_BRANCH!"=="main" if /i not "!CUR_BRANCH!"=="main2" (
+    echo Current branch is "!CUR_BRANCH!". Please switch to "main" or "main2" before building.
     pause
     exit /b 1
 )

@@ -8294,15 +8294,37 @@ class MainWindow(QMainWindow):
 
         layout.addLayout(form)
 
+        # Error label
+        error_label = QLabel("")
+        error_label.setStyleSheet("color: #e74c3c; font-size: 12px; font-weight: 500;")
+        error_label.setVisible(False)
+        layout.addWidget(error_label)
+
+        def clear_error_message():
+            error_label.clear()
+            error_label.setVisible(False)
+
+        class ClearErrorFilter(QObject):
+            def eventFilter(self, obj, event):
+                if event.type() in (QEvent.Type.FocusIn, QEvent.Type.MouseButtonPress):
+                    clear_error_message()
+                return super().eventFilter(obj, event)
+
+        dialog._edit_amount_error_filter = ClearErrorFilter(dialog)
+        amount_spin.installEventFilter(dialog._edit_amount_error_filter)
+        if amount_spin.lineEdit():
+            amount_spin.lineEdit().installEventFilter(dialog._edit_amount_error_filter)
+
         btn_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        btn_box.button(QDialogButtonBox.StandardButton.Ok).setText("Update Transaction")
-        btn_box.button(QDialogButtonBox.StandardButton.Ok).setStyleSheet("background-color: #3498db; color: white; border: none;")
+        ok_btn = btn_box.button(QDialogButtonBox.StandardButton.Ok)
+        ok_btn.setText("Update Transaction")
+        ok_btn.setStyleSheet("background-color: #3498db; color: white; border: none;")
         
-        btn_box.accepted.connect(dialog.accept)
         btn_box.rejected.connect(dialog.reject)
         layout.addWidget(btn_box)
 
-        if dialog.exec() == QDialog.DialogCode.Accepted:
+        def handle_update():
+            clear_error_message()
             db = SessionLocal()
             try:
                 txn = db.query(SpareLedgerTransaction).filter(SpareLedgerTransaction.id == row_data.id).first()
@@ -8336,11 +8358,17 @@ class MainWindow(QMainWindow):
                     db.commit()
                     self._show_success("Updated", "Transaction updated successfully.")
                     self._reload_spare_ledger()
+                    dialog.accept()
             except Exception as e:
                 db.rollback()
-                self._show_error("Update Error", str(e))
+                error_label.setText(str(e))
+                error_label.setVisible(True)
             finally:
                 db.close()
+        
+        ok_btn.clicked.connect(handle_update)
+
+        dialog.exec()
 
     def _open_new_ledger_transaction_dialog(self) -> None:
         dialog = QDialog(self)
@@ -8416,16 +8444,19 @@ class MainWindow(QMainWindow):
 
         # Event filter to handle Enter key navigation and prevent dialog submission
         class EnterKeyFilter(QObject):
-            def __init__(self, next_field, parent_dialog):
+            def __init__(self, next_field, parent_dialog, submit_callback=None):
                 super().__init__(parent_dialog)
                 self.next_field = next_field
                 self.parent_dialog = parent_dialog
+                self.submit_callback = submit_callback
 
             def eventFilter(self, obj, event):
                 if event.type() == QEvent.Type.KeyPress:
                     if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
                         if self.next_field:
                             self.next_field.setFocus()
+                        elif self.submit_callback:
+                            self.submit_callback()
                         else:
                             self.parent_dialog.accept()
                         return True
@@ -8462,8 +8493,14 @@ class MainWindow(QMainWindow):
         amount_spin.setRange(0, 99999999)
         amount_spin.setDecimals(2)
         amount_spin.setPrefix("Rs. ")
+        amount_spin.setSpecialValueText("")
+        amount_spin.setValue(amount_spin.minimum())
         form.addWidget(QLabel("Amount"), 3, 0)
         form.addWidget(amount_spin, 3, 1)
+
+        def clear_initial_amount_display():
+            if amount_spin.lineEdit():
+                amount_spin.lineEdit().clear()
 
         ref_input = QLineEdit()
         ref_input.setPlaceholderText("Enter reference number...")
@@ -8481,9 +8518,30 @@ class MainWindow(QMainWindow):
         date_edit.installEventFilter(EnterKeyFilter(amount_spin, dialog))
         amount_spin.installEventFilter(EnterKeyFilter(ref_input, dialog))
         ref_input.installEventFilter(EnterKeyFilter(desc_input, dialog))
-        desc_input.installEventFilter(EnterKeyFilter(None, dialog))
+        desc_input.installEventFilter(EnterKeyFilter(None, dialog, lambda: ok_btn.click() if ok_btn else None))
 
         layout.addLayout(form)
+
+        # Error label
+        error_label = QLabel("")
+        error_label.setStyleSheet("color: #e74c3c; font-size: 12px; font-weight: 500;")
+        error_label.setVisible(False)
+        layout.addWidget(error_label)
+
+        def clear_error_message():
+            error_label.clear()
+            error_label.setVisible(False)
+
+        class ClearErrorFilter(QObject):
+            def eventFilter(self, obj, event):
+                if event.type() in (QEvent.Type.FocusIn, QEvent.Type.MouseButtonPress):
+                    clear_error_message()
+                return super().eventFilter(obj, event)
+
+        dialog._new_amount_error_filter = ClearErrorFilter(dialog)
+        amount_spin.installEventFilter(dialog._new_amount_error_filter)
+        if amount_spin.lineEdit():
+            amount_spin.lineEdit().installEventFilter(dialog._new_amount_error_filter)
 
         # Custom Button Box Styling
         btn_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
@@ -8506,14 +8564,15 @@ class MainWindow(QMainWindow):
                 QPushButton:hover { background-color: #e2e6ea; }
             """)
         
-        btn_box.accepted.connect(dialog.accept)
         btn_box.rejected.connect(dialog.reject)
         layout.addWidget(btn_box)
 
         # Initial Focus
         type_combo.setFocus()
+        QTimer.singleShot(0, clear_initial_amount_display)
 
-        if dialog.exec() == QDialog.DialogCode.Accepted:
+        def handle_save():
+            clear_error_message()
             db = SessionLocal()
             try:
                 txn_type = "CREDIT" if type_combo.currentIndex() == 0 else "DEBIT"
@@ -8558,11 +8617,17 @@ class MainWindow(QMainWindow):
                 db.commit()
                 self._show_success("Transaction Added", f"Successfully recorded {txn_type} of {amount:,.2f}")
                 self._reload_spare_ledger()
+                dialog.accept()
             except Exception as e:
                 db.rollback()
-                self._show_error("Transaction Error", str(e))
+                error_label.setText(str(e))
+                error_label.setVisible(True)
             finally:
                 db.close()
+        
+        ok_btn.clicked.connect(handle_save)
+
+        dialog.exec()
 
     def _open_spare_ledger_report_dialog(self) -> None:
         dialog = QDialog(self)
