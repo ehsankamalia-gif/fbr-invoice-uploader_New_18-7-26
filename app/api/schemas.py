@@ -12,7 +12,7 @@ class InvoiceItemCreate(BaseModel):
     value_sales_excluding_st: float = 0.0
     fixed_notified_value_or_retail_price: float = 0.0
     sales_tax_withheld_at_source: float = 0.0
-    extra_tax: Optional[str] = Field(default=None)
+    extra_tax: Optional[float] = Field(default=None)
     sro_schedule_no: Optional[str] = Field(default=None)
     fed_payable: float = 0.0
     sale_type: Optional[str] = Field(default=None)

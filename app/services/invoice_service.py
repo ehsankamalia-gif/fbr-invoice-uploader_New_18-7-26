@@ -195,21 +195,6 @@ class InvoiceService:
             customer.is_deleted = False
         else:
             # Create new
-<<<<<<< HEAD
-            new_customer_kwargs = {
-                "cnic": invoice_in.buyer_cnic,
-                "name": (invoice_in.buyer_name or "").upper(),
-                "father_name": (invoice_in.buyer_father_name or "").upper(),
-                "ntn": (invoice_in.buyer_ntn or "").upper(),
-                "phone": invoice_in.buyer_phone,
-                "address": (invoice_in.buyer_address or "").upper(),
-                "type": effective_type
-            }
-            
-            # If it's a dealer, we need business_name, but InvoiceCreate doesn't have that field right now
-            # So we'll skip setting business_name here, but rely on dealer dialog to set it
-            customer = Customer(**new_customer_kwargs)
-=======
             customer = Customer(
                 cnic=invoice_in.buyer_cnic,
                 name=(invoice_in.buyer_name or "").upper(),
@@ -219,9 +204,8 @@ class InvoiceService:
                 address=(invoice_in.buyer_address or "").upper(),
                 province=getattr(invoice_in, 'buyer_province', None),
                 registration_type=getattr(invoice_in, 'buyer_registration_type', None),
-                type=invoice_in.buyer_type or CustomerType.INDIVIDUAL
+                type=effective_type
             )
->>>>>>> 9296d37 (home)
             db.add(customer)
         
         db.flush() # Get customer.id

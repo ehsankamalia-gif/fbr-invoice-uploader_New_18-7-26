@@ -4,7 +4,8 @@ import json
 from datetime import datetime
 
 # FBR Sandbox Credentials from the provided image
-BASE_URL = "https://gw.fbr.gov.pk/di_data/v1/di/postinvoicedata_sb"
+POST_URL = "https://gw.fbr.gov.pk/di_data/v1/di/postinvoicedata_sb"
+VALIDATE_URL = "https://gw.fbr.gov.pk/di_data/v1/di/validateinvoicedata_sb"
 TOKEN = "4321813f-3182-31b1-b6b5-021764789bc7"
 
 def create_sample_invoice():
@@ -13,8 +14,8 @@ def create_sample_invoice():
         "InvoiceNumber": f"TEST-{datetime.now().strftime('%Y%m%d%H%M%S')}",
         "InvoiceRefNo": "",
         "ScenarioID": "SN001",
-        "POSID": 1,
-        "USIN": "",
+        "POSID": 966416,
+        "USIN": "EHS",
         "DateTime": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "BuyerNTN": "",
         "BuyerCNIC": "4220112345678",
@@ -22,6 +23,9 @@ def create_sample_invoice():
         "BuyerPhoneNumber": "03001234567",
         "BuyerProvince": "Punjab",
         "BuyerRegistrationType": "Unregistered",
+        "SellerName": "Ehsan Trader",
+        "SellerNTN": "",
+        "SellerCNIC": "",
         "SellerProvince": "Punjab",
         "SellerAddress": "123 Test Street, Lahore",
         "TotalBillAmount": 1180.00,
@@ -54,10 +58,41 @@ def create_sample_invoice():
                 "ValueSalesExcludingST": 1000.00,
                 "FixedNotifiedValueOrRetailPrice": 0.0,
                 "SalesTaxWithheldAtSource": 0.0,
-                "SROItemSerialNo": ""
+                "SROItemSerialNo": "",
+                "InvoiceType": 1
             }
         ]
     }
+
+def test_validate_invoice():
+    """Test invoice validation first"""
+    invoice = create_sample_invoice()
+    
+    headers = {
+        "Authorization": f"Bearer {TOKEN}",
+        "Content-Type": "application/json"
+    }
+    
+    print("Validating invoice with FBR Sandbox...")
+    print("Payload:", json.dumps(invoice, indent=2))
+    
+    try:
+        response = requests.post(
+            VALIDATE_URL,
+            json=invoice,
+            headers=headers,
+            timeout=(10, 60),
+            verify=False
+        )
+        
+        print(f"\nValidate Response Status Code: {response.status_code}")
+        print("Validate Response Body:", response.text)
+        return response
+    except requests.exceptions.RequestException as e:
+        print(f"\nError validating invoice: {str(e)}")
+        if hasattr(e, 'response') and e.response is not None:
+            print(f"Validation Error Response Body: {e.response.text}")
+        return None
 
 def upload_invoice():
     """Upload invoice to FBR Sandbox"""
@@ -68,29 +103,30 @@ def upload_invoice():
         "Content-Type": "application/json"
     }
     
-    print("Uploading invoice to FBR Sandbox...")
+    print("\nUploading invoice to FBR Sandbox...")
     print("Payload:", json.dumps(invoice, indent=2))
     
     try:
         response = requests.post(
-            BASE_URL,
+            POST_URL,
             json=invoice,
             headers=headers,
             timeout=(10, 60),
-            verify=False  # Note: Sandbox might have valid certs, but just in case
+            verify=False
         )
         
         print(f"\nResponse Status Code: {response.status_code}")
         print("Response Body:", response.text)
-        
-        response.raise_for_status()
-        print("\n✅ Invoice uploaded successfully!")
-        return response.json()
+        return response
     except requests.exceptions.RequestException as e:
-        print(f"\n❌ Error uploading invoice: {str(e)}")
+        print(f"\nError uploading invoice: {str(e)}")
         if hasattr(e, 'response') and e.response is not None:
             print(f"Error Response Body: {e.response.text}")
         return None
 
 if __name__ == "__main__":
-    upload_invoice()
+    # First test validation
+    validate_response = test_validate_invoice()
+    print("\n" + "="*80)
+    # Then try upload
+    upload_response = upload_invoice()

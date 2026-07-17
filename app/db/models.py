@@ -122,7 +122,7 @@ class InvoiceItem(Base):
     value_sales_excluding_st = Column(Float, default=0.0)
     fixed_notified_value_or_retail_price = Column(Float, default=0.0)
     sales_tax_withheld_at_source = Column(Float, default=0.0)
-    extra_tax = Column(String(50), nullable=True)
+    extra_tax = Column(Float, nullable=True)
     sro_schedule_no = Column(String(50), nullable=True)
     fed_payable = Column(Float, default=0.0)
     sale_type = Column(String(50), nullable=True)
@@ -894,7 +894,7 @@ class ScenarioTestItem(Base):
     test_item_name = Column(String(100), nullable=False)
     test_pct_code = Column(String(20), nullable=True)
     test_hs_code = Column(String(20), nullable=True)
-    test_uom = Column(String(20), nullable=True)
+    test_uom = Column(String(50), nullable=True)
     
     # Test Quantities & Pricing
     test_quantity = Column(Float, nullable=False)
@@ -913,7 +913,7 @@ class ScenarioTestItem(Base):
     test_value_sales_excluding_st = Column(Float, default=0.0)
     test_fixed_notified_value_or_retail_price = Column(Float, default=0.0)
     test_sales_tax_withheld_at_source = Column(Float, default=0.0)
-    test_extra_tax = Column(String(50), nullable=True)
+    test_extra_tax = Column(Float, nullable=True)
     
     # Relationship to test record
     test_record = relationship("ScenarioTestRecord", back_populates="items")

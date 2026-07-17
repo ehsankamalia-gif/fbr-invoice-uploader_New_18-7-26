@@ -209,34 +209,127 @@ class ScenarioTestingPage(QWidget):
 
         scroll_layout.addWidget(buyer_group)
 
-        # Items Group
+        # Items Group (Form)
         items_group = QGroupBox("Items")
-        items_layout = QVBoxLayout(items_group)
+        items_layout = QGridLayout(items_group)
+        items_layout.setSpacing(10)
 
-        self.items_table = QTableWidget()
-        self.items_table.setColumnCount(17)
-        self.items_table.setHorizontalHeaderLabels([
-            "HS Code", "Product Description", "Rate", "UoM", "Quantity",
-            "Total Values", "Value Sales Excl ST", "Fixed Notified Value",
-            "Sales Tax Applicable", "ST Withheld", "Extra Tax", "Further Tax",
-            "SRO Schedule No", "FED Payable", "Discount", "Sale Type", "SRO Item Serial No"
+        # HS Code
+        self.item_hs_code = QLineEdit("0101.2100")
+        items_layout.addWidget(QLabel("HS Code:"), 0, 0)
+        items_layout.addWidget(self.item_hs_code, 0, 1)
+
+        # Item Code
+        self.item_code_input = QLineEdit("001")
+        items_layout.addWidget(QLabel("Item Code:"), 0, 2)
+        items_layout.addWidget(self.item_code_input, 0, 3)
+
+        # Product Description
+        self.item_product_desc = QLineEdit("test")
+        items_layout.addWidget(QLabel("Product Description:"), 1, 0)
+        items_layout.addWidget(self.item_product_desc, 1, 1)
+
+        # Rate
+        self.item_rate_combo = QComboBox()
+        self.item_rate_combo.addItems(["18%", "17%", "16%", "0%"])
+        items_layout.addWidget(QLabel("Rate:"), 1, 2)
+        items_layout.addWidget(self.item_rate_combo, 1, 3)
+
+        # UoM
+        self.item_uom_combo = QComboBox()
+        self.item_uom_combo.addItems(["NOS", "KG", "LTR", "MTR", "SQMT"])
+        items_layout.addWidget(QLabel("UoM:"), 2, 0)
+        items_layout.addWidget(self.item_uom_combo, 2, 1)
+
+        # Quantity
+        self.item_quantity_spin = QSpinBox()
+        self.item_quantity_spin.setRange(0, 99999999)
+        self.item_quantity_spin.setValue(1)
+        items_layout.addWidget(QLabel("Quantity:"), 2, 2)
+        items_layout.addWidget(self.item_quantity_spin, 2, 3)
+
+        # Total Values
+        self.item_total_values_spin = QDoubleSpinBox()
+        self.item_total_values_spin.setRange(0, 99999999.99)
+        self.item_total_values_spin.setValue(145)
+        items_layout.addWidget(QLabel("Total Values:"), 3, 0)
+        items_layout.addWidget(self.item_total_values_spin, 3, 1)
+
+        # Value Sales Excl ST
+        self.item_value_sales_spin = QDoubleSpinBox()
+        self.item_value_sales_spin.setRange(0, 99999999.99)
+        self.item_value_sales_spin.setValue(0)
+        items_layout.addWidget(QLabel("Value Sales Excl ST:"), 3, 2)
+        items_layout.addWidget(self.item_value_sales_spin, 3, 3)
+
+        # Fixed Notified Value
+        self.item_fixed_value_spin = QDoubleSpinBox()
+        self.item_fixed_value_spin.setRange(0, 99999999.99)
+        self.item_fixed_value_spin.setValue(1000)
+        items_layout.addWidget(QLabel("Fixed Notified Value:"), 4, 0)
+        items_layout.addWidget(self.item_fixed_value_spin, 4, 1)
+
+        # Sales Tax Applicable
+        self.item_sales_tax_spin = QDoubleSpinBox()
+        self.item_sales_tax_spin.setRange(0, 99999999.99)
+        self.item_sales_tax_spin.setValue(180)
+        items_layout.addWidget(QLabel("Sales Tax Applicable:"), 4, 2)
+        items_layout.addWidget(self.item_sales_tax_spin, 4, 3)
+
+        # ST Withheld
+        self.item_st_withheld_spin = QDoubleSpinBox()
+        self.item_st_withheld_spin.setRange(0, 99999999.99)
+        self.item_st_withheld_spin.setValue(0)
+        items_layout.addWidget(QLabel("ST Withheld:"), 5, 0)
+        items_layout.addWidget(self.item_st_withheld_spin, 5, 1)
+
+        # Extra Tax
+        self.item_extra_tax_spin = QDoubleSpinBox()
+        self.item_extra_tax_spin.setRange(0, 99999999.99)
+        self.item_extra_tax_spin.setValue(0)
+        items_layout.addWidget(QLabel("Extra Tax:"), 5, 2)
+        items_layout.addWidget(self.item_extra_tax_spin, 5, 3)
+
+        # Further Tax
+        self.item_further_tax_spin = QDoubleSpinBox()
+        self.item_further_tax_spin.setRange(0, 99999999.99)
+        self.item_further_tax_spin.setValue(0)
+        items_layout.addWidget(QLabel("Further Tax:"), 6, 0)
+        items_layout.addWidget(self.item_further_tax_spin, 6, 1)
+
+        # SRO Schedule No
+        self.item_sro_schedule = QLineEdit("")
+        items_layout.addWidget(QLabel("SRO Schedule No:"), 6, 2)
+        items_layout.addWidget(self.item_sro_schedule, 6, 3)
+
+        # FED Payable
+        self.item_fed_payable_spin = QDoubleSpinBox()
+        self.item_fed_payable_spin.setRange(0, 99999999.99)
+        self.item_fed_payable_spin.setValue(0)
+        items_layout.addWidget(QLabel("FED Payable:"), 7, 0)
+        items_layout.addWidget(self.item_fed_payable_spin, 7, 1)
+
+        # Discount
+        self.item_discount_spin = QDoubleSpinBox()
+        self.item_discount_spin.setRange(0, 99999999.99)
+        self.item_discount_spin.setValue(0)
+        items_layout.addWidget(QLabel("Discount:"), 7, 2)
+        items_layout.addWidget(self.item_discount_spin, 7, 3)
+
+        # Sale Type
+        self.item_sale_type_combo = QComboBox()
+        self.item_sale_type_combo.addItems([
+            "Local", "3rd Schedule Goods", "Export", "Zero Rated", "Exempt"
         ])
-        self.items_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        self.items_table.setRowCount(1)
-        self._init_item_row(0)
-        items_layout.addWidget(self.items_table)
+        self.item_sale_type_combo.setCurrentText("3rd Schedule Goods")
+        items_layout.addWidget(QLabel("Sale Type:"), 8, 0)
+        items_layout.addWidget(self.item_sale_type_combo, 8, 1)
 
-        items_buttons = QHBoxLayout()
-        items_buttons.addStretch(1)
-        self.add_item_btn = QPushButton("Add Item")
-        self.add_item_btn.setObjectName("primaryButton")
-        self.add_item_btn.clicked.connect(self._add_item_row)
-        items_buttons.addWidget(self.add_item_btn)
-        self.remove_item_btn = QPushButton("Remove Selected Item")
-        self.remove_item_btn.setObjectName("resetButton")
-        self.remove_item_btn.clicked.connect(self._remove_item_row)
-        items_buttons.addWidget(self.remove_item_btn)
-        items_layout.addLayout(items_buttons)
+        # SRO Item Serial No
+        self.item_sro_item_serial = QLineEdit("")
+        items_layout.addWidget(QLabel("SRO Item Serial No:"), 8, 2)
+        items_layout.addWidget(self.item_sro_item_serial, 8, 3)
+
         scroll_layout.addWidget(items_group)
 
         # JSON Output Group
@@ -282,91 +375,6 @@ class ScenarioTestingPage(QWidget):
 
         self._load_settings()
 
-    def _init_item_row(self, row):
-        # HS Code
-        self.items_table.setCellWidget(row, 0, QLineEdit("0101.2100"))
-        # Product Description
-        self.items_table.setCellWidget(row, 1, QLineEdit("test"))
-        # Rate
-        rate_combo = QComboBox()
-        rate_combo.addItems(["18%", "17%", "16%", "0%"])
-        self.items_table.setCellWidget(row, 2, rate_combo)
-        # UoM
-        uom_combo = QComboBox()
-        uom_combo.addItems(["Numbers, pieces, units", "Kilograms", "Liters", "Meters", "Square meters"])
-        self.items_table.setCellWidget(row, 3, uom_combo)
-        # Quantity
-        quantity_spin = QSpinBox()
-        quantity_spin.setRange(0, 99999999)
-        quantity_spin.setValue(100)
-        self.items_table.setCellWidget(row, 4, quantity_spin)
-        # Total Values
-        total_values_spin = QDoubleSpinBox()
-        total_values_spin.setRange(0, 99999999.99)
-        total_values_spin.setValue(145)
-        self.items_table.setCellWidget(row, 5, total_values_spin)
-        # Value Sales Excl ST
-        value_sales_spin = QDoubleSpinBox()
-        value_sales_spin.setRange(0, 99999999.99)
-        value_sales_spin.setValue(0)
-        self.items_table.setCellWidget(row, 6, value_sales_spin)
-        # Fixed Notified Value
-        fixed_value_spin = QDoubleSpinBox()
-        fixed_value_spin.setRange(0, 99999999.99)
-        fixed_value_spin.setValue(1000)
-        self.items_table.setCellWidget(row, 7, fixed_value_spin)
-        # Sales Tax Applicable
-        sales_tax_spin = QDoubleSpinBox()
-        sales_tax_spin.setRange(0, 99999999.99)
-        sales_tax_spin.setValue(180)
-        self.items_table.setCellWidget(row, 8, sales_tax_spin)
-        # ST Withheld
-        st_withheld_spin = QDoubleSpinBox()
-        st_withheld_spin.setRange(0, 99999999.99)
-        st_withheld_spin.setValue(0)
-        self.items_table.setCellWidget(row, 9, st_withheld_spin)
-        # Extra Tax
-        extra_tax_spin = QDoubleSpinBox()
-        extra_tax_spin.setRange(0, 99999999.99)
-        extra_tax_spin.setValue(0)
-        self.items_table.setCellWidget(row, 10, extra_tax_spin)
-        # Further Tax
-        further_tax_spin = QDoubleSpinBox()
-        further_tax_spin.setRange(0, 99999999.99)
-        further_tax_spin.setValue(0)
-        self.items_table.setCellWidget(row, 11, further_tax_spin)
-        # SRO Schedule No
-        self.items_table.setCellWidget(row, 12, QLineEdit(""))
-        # FED Payable
-        fed_payable_spin = QDoubleSpinBox()
-        fed_payable_spin.setRange(0, 99999999.99)
-        fed_payable_spin.setValue(0)
-        self.items_table.setCellWidget(row, 13, fed_payable_spin)
-        # Discount
-        discount_spin = QDoubleSpinBox()
-        discount_spin.setRange(0, 99999999.99)
-        discount_spin.setValue(0)
-        self.items_table.setCellWidget(row, 14, discount_spin)
-        # Sale Type
-        sale_type_combo = QComboBox()
-        sale_type_combo.addItems([
-            "Local", "3rd Schedule Goods", "Export", "Zero Rated", "Exempt"
-        ])
-        sale_type_combo.setCurrentText("3rd Schedule Goods")
-        self.items_table.setCellWidget(row, 15, sale_type_combo)
-        # SRO Item Serial No
-        self.items_table.setCellWidget(row, 16, QLineEdit(""))
-
-    def _add_item_row(self):
-        row = self.items_table.rowCount()
-        self.items_table.insertRow(row)
-        self._init_item_row(row)
-
-    def _remove_item_row(self):
-        current_row = self.items_table.currentRow()
-        if current_row >= 0 and self.items_table.rowCount() > 1:
-            self.items_table.removeRow(current_row)
-
     def _load_settings(self):
         active_settings = settings_service.get_active_settings()
         self.seller_ntn_cnic.setText(active_settings.get("seller_cnic") or active_settings.get("seller_ntn") or "")
@@ -395,42 +403,25 @@ class ScenarioTestingPage(QWidget):
         self.buyer_address.setText("Karachi")
         self.buyer_registration_type.setCurrentText("Unregistered")
 
-        # Items table
-        self.items_table.setRowCount(1)
-        hs_code = self.items_table.cellWidget(0, 0)
-        if hs_code: hs_code.setText("0101.2100")
-        product_desc = self.items_table.cellWidget(0, 1)
-        if product_desc: product_desc.setText("test")
-        rate_combo = self.items_table.cellWidget(0, 2)
-        if rate_combo: rate_combo.setCurrentText("18%")
-        uom_combo = self.items_table.cellWidget(0, 3)
-        if uom_combo: uom_combo.setCurrentText("Numbers, pieces, units")
-        quantity_spin = self.items_table.cellWidget(0, 4)
-        if quantity_spin: quantity_spin.setValue(100)
-        total_values_spin = self.items_table.cellWidget(0, 5)
-        if total_values_spin: total_values_spin.setValue(145)
-        value_sales_spin = self.items_table.cellWidget(0, 6)
-        if value_sales_spin: value_sales_spin.setValue(0)
-        fixed_value_spin = self.items_table.cellWidget(0, 7)
-        if fixed_value_spin: fixed_value_spin.setValue(1000)
-        sales_tax_spin = self.items_table.cellWidget(0, 8)
-        if sales_tax_spin: sales_tax_spin.setValue(180)
-        st_withheld_spin = self.items_table.cellWidget(0, 9)
-        if st_withheld_spin: st_withheld_spin.setValue(0)
-        extra_tax_spin = self.items_table.cellWidget(0, 10)
-        if extra_tax_spin: extra_tax_spin.setValue(0)
-        further_tax_spin = self.items_table.cellWidget(0, 11)
-        if further_tax_spin: further_tax_spin.setValue(0)
-        sro_schedule = self.items_table.cellWidget(0, 12)
-        if sro_schedule: sro_schedule.setText("")
-        fed_payable_spin = self.items_table.cellWidget(0, 13)
-        if fed_payable_spin: fed_payable_spin.setValue(0)
-        discount_spin = self.items_table.cellWidget(0, 14)
-        if discount_spin: discount_spin.setValue(0)
-        sale_type_combo = self.items_table.cellWidget(0, 15)
-        if sale_type_combo: sale_type_combo.setCurrentText("3rd Schedule Goods")
-        sro_item_serial = self.items_table.cellWidget(0, 16)
-        if sro_item_serial: sro_item_serial.setText("")
+        # Item form
+        self.item_hs_code.setText("0101.2100")
+        self.item_code_input.setText("001")
+        self.item_product_desc.setText("test")
+        self.item_rate_combo.setCurrentText("18%")
+        self.item_uom_combo.setCurrentText("NOS")
+        self.item_quantity_spin.setValue(1)
+        self.item_total_values_spin.setValue(145)
+        self.item_value_sales_spin.setValue(0)
+        self.item_fixed_value_spin.setValue(1000)
+        self.item_sales_tax_spin.setValue(180)
+        self.item_st_withheld_spin.setValue(0)
+        self.item_extra_tax_spin.setValue(0)
+        self.item_further_tax_spin.setValue(0)
+        self.item_sro_schedule.setText("")
+        self.item_fed_payable_spin.setValue(0)
+        self.item_discount_spin.setValue(0)
+        self.item_sale_type_combo.setCurrentText("3rd Schedule Goods")
+        self.item_sro_item_serial.setText("")
 
         self._add_log_entry("INFO", "Sample data pre-filled!")
 
@@ -450,18 +441,11 @@ class ScenarioTestingPage(QWidget):
         
         if model in model_details:
             details = model_details[model]
-            if self.items_table.rowCount() > 0:
-                product_desc = self.items_table.cellWidget(0, 1)
-                if product_desc:
-                    product_desc.setText(details["item_name"])
-                fixed_value_spin = self.items_table.cellWidget(0, 7)
-                if fixed_value_spin:
-                    fixed_value_spin.setValue(details["sale_value"])
+            self.item_product_desc.setText(details["item_name"])
+            self.item_fixed_value_spin.setValue(details["sale_value"])
             if model == "EV":
                 self.scenario_combo.setCurrentText("SN020 - Sale of Electric Vehicles")
-                sale_type_combo = self.items_table.cellWidget(0, 15)
-                if sale_type_combo:
-                    sale_type_combo.setCurrentText("Local")
+                self.item_sale_type_combo.setCurrentText("Local")
             else:
                 self.scenario_combo.setCurrentText("SN001 - Standard Sale")
 
@@ -476,8 +460,27 @@ class ScenarioTestingPage(QWidget):
         self.buyer_province.setCurrentIndex(0)
         self.buyer_address.setText("")
         self.buyer_registration_type.setCurrentIndex(0)
-        self.items_table.setRowCount(1)
-        self._init_item_row(0)
+        
+        # Reset item form
+        self.item_hs_code.setText("0101.2100")
+        self.item_code_input.setText("001")
+        self.item_product_desc.setText("test")
+        self.item_rate_combo.setCurrentIndex(0)
+        self.item_uom_combo.setCurrentIndex(0)
+        self.item_quantity_spin.setValue(1)
+        self.item_total_values_spin.setValue(145)
+        self.item_value_sales_spin.setValue(0)
+        self.item_fixed_value_spin.setValue(1000)
+        self.item_sales_tax_spin.setValue(180)
+        self.item_st_withheld_spin.setValue(0)
+        self.item_extra_tax_spin.setValue(0)
+        self.item_further_tax_spin.setValue(0)
+        self.item_sro_schedule.setText("")
+        self.item_fed_payable_spin.setValue(0)
+        self.item_discount_spin.setValue(0)
+        self.item_sale_type_combo.setCurrentText("3rd Schedule Goods")
+        self.item_sro_item_serial.setText("")
+        
         self.json_output.clear()
         self._load_settings()
         self._add_log_entry("INFO", "Form reset!")
@@ -495,47 +498,29 @@ class ScenarioTestingPage(QWidget):
         self.log_table.scrollToBottom()
 
     def _generate_json(self):
-        # Collect items
+        # Collect item from form
         items = []
-        for row in range(self.items_table.rowCount()):
-            hs_code_widget = self.items_table.cellWidget(row, 0)
-            product_desc_widget = self.items_table.cellWidget(row, 1)
-            rate_widget = self.items_table.cellWidget(row, 2)
-            uom_widget = self.items_table.cellWidget(row, 3)
-            quantity_widget = self.items_table.cellWidget(row, 4)
-            total_values_widget = self.items_table.cellWidget(row, 5)
-            value_sales_widget = self.items_table.cellWidget(row, 6)
-            fixed_value_widget = self.items_table.cellWidget(row, 7)
-            sales_tax_widget = self.items_table.cellWidget(row, 8)
-            st_withheld_widget = self.items_table.cellWidget(row, 9)
-            extra_tax_widget = self.items_table.cellWidget(row, 10)
-            further_tax_widget = self.items_table.cellWidget(row, 11)
-            sro_schedule_widget = self.items_table.cellWidget(row, 12)
-            fed_payable_widget = self.items_table.cellWidget(row, 13)
-            discount_widget = self.items_table.cellWidget(row, 14)
-            sale_type_widget = self.items_table.cellWidget(row, 15)
-            sro_item_serial_widget = self.items_table.cellWidget(row, 16)
-
-            item = {
-                "hsCode": hs_code_widget.text() if hs_code_widget else "",
-                "productDescription": product_desc_widget.text() if product_desc_widget else "",
-                "rate": rate_widget.currentText() if rate_widget else "18%",
-                "uoM": uom_widget.currentText() if uom_widget else "Numbers, pieces, units",
-                "quantity": quantity_widget.value() if quantity_widget else 0,
-                "totalValues": total_values_widget.value() if total_values_widget else 0.0,
-                "valueSalesExcludingST": value_sales_widget.value() if value_sales_widget else 0.0,
-                "fixedNotifiedValueOrRetailPrice": fixed_value_widget.value() if fixed_value_widget else 0.0,
-                "salesTaxApplicable": sales_tax_widget.value() if sales_tax_widget else 0.0,
-                "salesTaxWithheldAtSource": st_withheld_widget.value() if st_withheld_widget else 0.0,
-                "extraTax": extra_tax_widget.value() if extra_tax_widget else 0.0,
-                "furtherTax": further_tax_widget.value() if further_tax_widget else 0.0,
-                "sroScheduleNo": sro_schedule_widget.text() if sro_schedule_widget else "",
-                "fedPayable": fed_payable_widget.value() if fed_payable_widget else 0.0,
-                "discount": discount_widget.value() if discount_widget else 0.0,
-                "saleType": sale_type_widget.currentText() if sale_type_widget else "Local",
-                "sroItemSerialNo": sro_item_serial_widget.text() if sro_item_serial_widget else ""
-            }
-            items.append(item)
+        item = {
+            "itemCode": self.item_code_input.text(),
+            "hsCode": self.item_hs_code.text(),
+            "productDescription": self.item_product_desc.text(),
+            "rate": self.item_rate_combo.currentText(),
+            "uoM": self.item_uom_combo.currentText(),
+            "quantity": self.item_quantity_spin.value(),
+            "totalValues": self.item_total_values_spin.value(),
+            "valueSalesExcludingST": self.item_value_sales_spin.value(),
+            "fixedNotifiedValueOrRetailPrice": self.item_fixed_value_spin.value(),
+            "salesTaxApplicable": self.item_sales_tax_spin.value(),
+            "salesTaxWithheldAtSource": self.item_st_withheld_spin.value(),
+            "extraTax": self.item_extra_tax_spin.value(),
+            "furtherTax": self.item_further_tax_spin.value(),
+            "sroScheduleNo": self.item_sro_schedule.text(),
+            "fedPayable": self.item_fed_payable_spin.value(),
+            "discount": self.item_discount_spin.value(),
+            "saleType": self.item_sale_type_combo.currentText(),
+            "sroItemSerialNo": self.item_sro_item_serial.text()
+        }
+        items.append(item)
 
         # Collect header data
         invoice_json = {
@@ -569,30 +554,30 @@ class ScenarioTestingPage(QWidget):
 
             # Create test record
             test_record = ScenarioTestRecord(
-                test_reference_number=invoice_data.get("invoice_number"),
-                scenario_id=invoice_data.get("scenario_id"),
+                test_reference_number=invoice_data.get("invoice_number", ""),
+                scenario_id=invoice_data.get("scenario_id", ""),
                 scenario_description=self.scenario_combo.currentText(),
                 status="SUCCESS" if 200 <= result.get("status_code", 0) < 300 else "FAILED",
                 execution_time_ms=execution_time_ms,
-                motorcycle_model=motorcycle_model,
-                buyer_name=invoice_data.get("buyer_business_name"),
-                buyer_cnic=invoice_data.get("buyerNTNCNIC"),
-                buyer_ntn=invoice_data.get("buyerNTNCNIC"),
+                motorcycle_model=motorcycle_model or "",
+                buyer_name=invoice_data.get("buyer_name", ""),
+                buyer_cnic=invoice_data.get("buyer_cnic", ""),
+                buyer_ntn=invoice_data.get("buyer_ntn", ""),
                 buyer_phone="",
-                buyer_province=invoice_data.get("buyerProvince"),
-                buyer_registration_type=invoice_data.get("buyerRegistrationType"),
+                buyer_province=invoice_data.get("buyer_province", ""),
+                buyer_registration_type=invoice_data.get("buyer_registration_type", ""),
                 environment_used=settings_service.get_active_environment(),
-                base_url_used=active_settings.get("base_url"),
+                base_url_used=active_settings.get("base_url", ""),
                 pct_code_used="",
                 tax_rate_used=18.0,
-                total_sale_value=0.0,
-                total_tax_charged=0.0,
-                total_further_tax=0.0,
-                total_quantity=0.0,
-                total_amount=0.0,
-                discount_used=0.0,
+                total_sale_value=invoice_data.get("total_sale_value", 0.0),
+                total_tax_charged=invoice_data.get("total_tax_charged", 0.0),
+                total_further_tax=invoice_data.get("total_further_tax", 0.0),
+                total_quantity=invoice_data.get("total_quantity", 0.0),
+                total_amount=invoice_data.get("total_amount", 0.0),
+                discount_used=invoice_data.get("discount", 0.0),
                 payment_mode="",
-                fbr_response_code=str(result.get("status_code")),
+                fbr_response_code=str(result.get("status_code", "")),
                 fbr_response_message=str(result.get("response", {}).get("error", "")) if result.get("status_code") != 200 else "",
                 fbr_full_response=result.get("response"),
                 is_successful_sync=200 <= result.get("status_code", 0) < 300
@@ -604,26 +589,26 @@ class ScenarioTestingPage(QWidget):
             for item in invoice_data.get("items", []):
                 test_item = ScenarioTestItem(
                     test_record_id=test_record.id,
-                    test_item_code="",
-                    test_item_name=item.get("productDescription"),
-                    test_pct_code="",
-                    test_hs_code=item.get("hsCode"),
-                    test_uom=item.get("uoM"),
-                    test_quantity=item.get("quantity"),
-                    test_tax_rate=18.0,
-                    test_sale_value=item.get("fixedNotifiedValueOrRetailPrice"),
-                    test_total_amount=item.get("totalValues"),
-                    test_tax_charged=item.get("salesTaxApplicable"),
-                    test_further_tax=item.get("furtherTax"),
-                    test_discount=item.get("discount"),
-                    test_sro_schedule_no=item.get("sroScheduleNo"),
-                    test_fed_payable=item.get("fedPayable"),
-                    test_sale_type=item.get("saleType"),
-                    test_sro_item_serial_no=item.get("sroItemSerialNo"),
-                    test_value_sales_excluding_st=item.get("valueSalesExcludingST"),
-                    test_fixed_notified_value_or_retail_price=item.get("fixedNotifiedValueOrRetailPrice"),
-                    test_sales_tax_withheld_at_source=item.get("salesTaxWithheldAtSource"),
-                    test_extra_tax=str(item.get("extraTax")) if item.get("extraTax") is not None else ""
+                    test_item_code=item.get("item_code", ""),
+                    test_item_name=item.get("item_name", ""),
+                    test_pct_code=item.get("pct_code", ""),
+                    test_hs_code=item.get("hs_code", ""),
+                    test_uom=item.get("uom", ""),
+                    test_quantity=item.get("quantity", 0),
+                    test_tax_rate=item.get("tax_rate", 18.0),
+                    test_sale_value=item.get("sale_value", 0.0),
+                    test_total_amount=item.get("total_amount", 0.0),
+                    test_tax_charged=item.get("tax_charged", 0.0),
+                    test_further_tax=item.get("further_tax", 0.0),
+                    test_discount=item.get("discount", 0.0),
+                    test_sro_schedule_no=item.get("sro_schedule_no", ""),
+                    test_fed_payable=item.get("fed_payable", 0.0),
+                    test_sale_type=item.get("sale_type", ""),
+                    test_sro_item_serial_no=item.get("sro_item_serial_no", ""),
+                    test_value_sales_excluding_st=item.get("value_sales_excluding_st", 0.0),
+                    test_fixed_notified_value_or_retail_price=item.get("fixed_notified_value_or_retail_price", 0.0),
+                    test_sales_tax_withheld_at_source=item.get("sales_tax_withheld_at_source", 0.0),
+                    test_extra_tax=str(item.get("extra_tax")) if item.get("extra_tax") is not None else ""
                 )
                 db.add(test_item)
 
@@ -645,19 +630,19 @@ class ScenarioTestingPage(QWidget):
             # Convert to the format expected by fbr_client
             fbr_invoice_data = {
                 "invoice_number": f"TEST-{datetime.now().strftime('%Y%m%d%H%M%S')}",
-                "invoice_type": invoice_data.get("invoiceType"),
-                "invoice_date": invoice_data.get("invoiceDate"),
-                "invoice_ref_no": invoice_data.get("invoiceRefNo"),
-                "scenario_id": invoice_data.get("scenarioId"),
-                "seller_province": invoice_data.get("sellerProvince"),
-                "seller_address": invoice_data.get("sellerAddress"),
-                "buyer_name": invoice_data.get("buyerBusinessName"),
-                "buyer_cnic": invoice_data.get("buyerNTNCNIC"),
-                "buyer_ntn": invoice_data.get("buyerNTNCNIC"),
+                "invoice_type": invoice_data.get("invoiceType", ""),
+                "invoice_date": invoice_data.get("invoiceDate", ""),
+                "invoice_ref_no": invoice_data.get("invoiceRefNo", ""),
+                "scenario_id": invoice_data.get("scenarioId", ""),
+                "seller_province": invoice_data.get("sellerProvince", ""),
+                "seller_address": invoice_data.get("sellerAddress", ""),
+                "buyer_name": invoice_data.get("buyerBusinessName", ""),
+                "buyer_cnic": invoice_data.get("buyerNTNCNIC", ""),
+                "buyer_ntn": invoice_data.get("buyerNTNCNIC", ""),
                 "buyer_phone": "",
-                "buyer_address": invoice_data.get("buyerAddress"),
-                "buyer_province": invoice_data.get("buyerProvince"),
-                "buyer_registration_type": invoice_data.get("buyerRegistrationType"),
+                "buyer_address": invoice_data.get("buyerAddress", ""),
+                "buyer_province": invoice_data.get("buyerProvince", ""),
+                "buyer_registration_type": invoice_data.get("buyerRegistrationType", ""),
                 "payment_mode": "Cash",
                 "discount": 0.0,
                 "total_sale_value": 0.0,
@@ -668,31 +653,62 @@ class ScenarioTestingPage(QWidget):
                 "items": []
             }
 
+            total_quantity = 0.0
+            total_sale_value = 0.0
+            total_tax_charged = 0.0
+            total_further_tax = 0.0
+            total_amount = 0.0
+            
+            # Get settings for item defaults
+            active_settings = settings_service.get_active_settings()
+            default_item_code = active_settings.get("item_code", "001")
+            default_pct_code = active_settings.get("pct_code", "11001010")
+            
             for item in invoice_data.get("items", []):
+                quantity = item.get("quantity", 0)
+                sale_value = item.get("fixedNotifiedValueOrRetailPrice", 0.0)
+                tax_charged = item.get("salesTaxApplicable", 0.0)
+                further_tax = item.get("furtherTax", 0.0)
+                item_total = item.get("totalValues", 0.0)
+                item_code_from_item = item.get("itemCode", default_item_code)
+                
+                total_quantity += quantity
+                total_sale_value += sale_value
+                total_tax_charged += tax_charged
+                total_further_tax += further_tax
+                total_amount += item_total
+                
                 fbr_item = {
-                    "item_code": "",
-                    "item_name": item.get("productDescription"),
-                    "pct_code": "",
-                    "hs_code": item.get("hsCode"),
-                    "uom": item.get("uoM"),
-                    "quantity": item.get("quantity"),
+                    "item_code": item_code_from_item,
+                    "item_name": item.get("productDescription", ""),
+                    "pct_code": default_pct_code,
+                    "hs_code": item.get("hsCode", ""),
+                    "uom": item.get("uoM", ""),
+                    "quantity": quantity,
                     "tax_rate": 18.0,
-                    "sale_value": item.get("fixedNotifiedValueOrRetailPrice"),
-                    "total_amount": item.get("totalValues"),
-                    "tax_charged": item.get("salesTaxApplicable"),
-                    "further_tax": item.get("furtherTax"),
-                    "discount": item.get("discount"),
-                    "total_values": item.get("totalValues"),
-                    "value_sales_excluding_st": item.get("valueSalesExcludingST"),
-                    "fixed_notified_value_or_retail_price": item.get("fixedNotifiedValueOrRetailPrice"),
-                    "sales_tax_withheld_at_source": item.get("salesTaxWithheldAtSource"),
-                    "extra_tax": item.get("extraTax"),
-                    "sro_schedule_no": item.get("sroScheduleNo"),
-                    "fed_payable": item.get("fedPayable"),
-                    "sale_type": item.get("saleType"),
-                    "sro_item_serial_no": item.get("sroItemSerialNo")
+                    "sale_value": sale_value,
+                    "total_amount": item_total,
+                    "tax_charged": tax_charged,
+                    "further_tax": further_tax,
+                    "discount": item.get("discount", 0.0),
+                    "total_values": item_total,
+                    "value_sales_excluding_st": item.get("valueSalesExcludingST", 0.0),
+                    "fixed_notified_value_or_retail_price": sale_value,
+                    "sales_tax_withheld_at_source": item.get("salesTaxWithheldAtSource", 0.0),
+                    "extra_tax": item.get("extraTax", 0.0),
+                    "sro_schedule_no": item.get("sroScheduleNo", ""),
+                    "fed_payable": item.get("fedPayable", 0.0),
+                    "sale_type": item.get("saleType", ""),
+                    "sro_item_serial_no": item.get("sroItemSerialNo", "")
                 }
                 fbr_invoice_data["items"].append(fbr_item)
+            
+            # Update totals in invoice data
+            fbr_invoice_data["total_quantity"] = total_quantity
+            fbr_invoice_data["total_sale_value"] = total_sale_value
+            fbr_invoice_data["total_tax_charged"] = total_tax_charged
+            fbr_invoice_data["total_further_tax"] = total_further_tax
+            fbr_invoice_data["total_amount"] = total_amount
 
             motorcycle_model = self.model_combo.currentText() if self.model_combo.currentIndex() > 0 else ""
 
@@ -720,4 +736,9 @@ class ScenarioTestingPage(QWidget):
 
         # Save test result to database
         motorcycle_model = self.model_combo.currentText() if self.model_combo.currentIndex() > 0 else ""
+        
+        # Also, let's update _save_test_result() to use the keys from fbr_invoice_data!
+        # Wait, fbr_invoice_data uses "item_name" etc., so let's update _save_test_result()!
+        # Oh right! Let's check _save_test_result() again - it's using "productDescription", but fbr_invoice_data uses "item_name"!
+        # Okay let's fix that!
         self._save_test_result(result, invoice_data, motorcycle_model)

@@ -25,7 +25,7 @@ class DealerService:
                 norm_name = normalize_business_name(business_name)
                 query = db.query(Customer).filter(
                     Customer.normalized_business_name == norm_name,
-                    Customer.type == CustomerType.DEALER
+                    Customer.type == CustomerType.DEALER.value
                 )
                 
                 if exclude_id:
@@ -97,7 +97,7 @@ class DealerService:
         try:
             return db.query(Customer).filter(
                 Customer.business_name.ilike(business_name),
-                Customer.type == CustomerType.DEALER,
+                Customer.type == CustomerType.DEALER.value,
                 Customer.is_deleted == False
             ).first()
         finally:
@@ -111,7 +111,7 @@ class DealerService:
         try:
             return db.query(Customer).filter(
                 Customer.business_name.ilike(f"{query}%"),
-                Customer.type == CustomerType.DEALER,
+                Customer.type == CustomerType.DEALER.value,
                 Customer.is_deleted == False
             ).limit(limit).all()
         finally:

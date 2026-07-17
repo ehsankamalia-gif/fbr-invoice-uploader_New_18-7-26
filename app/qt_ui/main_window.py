@@ -2943,79 +2943,111 @@ class MainWindow(QMainWindow):
         group_iris_layout.setHorizontalSpacing(20)
         group_iris_layout.setVerticalSpacing(15)
 
-        g_iris_title = QLabel("IRIS Invoice Details")
-        g_iris_title.setObjectName("groupTitle")
-        group_iris_layout.addWidget(g_iris_title, 0, 0, 1, 4)
+        # Toggle button for IRIS details
+        self.iris_toggle_btn = QPushButton("▶ IRIS Invoice Details")
+        self.iris_toggle_btn.setObjectName("groupTitle")
+        self.iris_toggle_btn.setCheckable(True)
+        self.iris_toggle_btn.setChecked(False)
+        self.iris_toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.iris_toggle_btn.setStyleSheet("""
+            QPushButton {
+                background-color: transparent;
+                color: #7f8c8d;
+                border: none;
+                text-align: left;
+                padding: 0;
+                font-weight: bold;
+                letter-spacing: 1px;
+            }
+            QPushButton:hover {
+                color: white;
+            }
+        """)
+        self.iris_toggle_btn.clicked.connect(self._toggle_iris_details)
+        group_iris_layout.addWidget(self.iris_toggle_btn, 0, 0, 1, 4)
+        
+        # Container for the IRIS fields (to toggle visibility)
+        self.iris_fields_container = QWidget()
+        iris_fields_layout = QGridLayout(self.iris_fields_container)
+        iris_fields_layout.setContentsMargins(0, 0, 0, 0)
+        iris_fields_layout.setHorizontalSpacing(20)
+        iris_fields_layout.setVerticalSpacing(15)
 
         # Scenario ID
-        group_iris_layout.addWidget(QLabel("Scenario ID"), 1, 0)
+        iris_fields_layout.addWidget(QLabel("Scenario ID"), 0, 0)
         self.invoice_scenario_combo = QComboBox()
         self.invoice_scenario_combo.addItems(["SN001", "SN002", "SN003", "SN004", "SN005"])
         self.invoice_scenario_combo.setCurrentText("SN001")
-        group_iris_layout.addWidget(self.invoice_scenario_combo, 1, 1)
+        iris_fields_layout.addWidget(self.invoice_scenario_combo, 0, 1)
 
         # Invoice Type
-        group_iris_layout.addWidget(QLabel("Invoice Type"), 1, 2)
+        iris_fields_layout.addWidget(QLabel("Invoice Type"), 0, 2)
         self.invoice_type_combo = QComboBox()
         self.invoice_type_combo.addItems(["Tax Invoice", "Sales Invoice"])
         self.invoice_type_combo.setCurrentText("Tax Invoice")
-        group_iris_layout.addWidget(self.invoice_type_combo, 1, 3)
+        iris_fields_layout.addWidget(self.invoice_type_combo, 0, 3)
 
         # Invoice Reference Number
-        group_iris_layout.addWidget(QLabel("Invoice Ref. Number"), 2, 0)
+        iris_fields_layout.addWidget(QLabel("Invoice Ref. Number"), 1, 0)
         self.invoice_ref_input = QLineEdit()
         self.invoice_ref_input.setPlaceholderText("Optional: Enter reference number")
-        group_iris_layout.addWidget(self.invoice_ref_input, 2, 1)
+        iris_fields_layout.addWidget(self.invoice_ref_input, 1, 1)
 
         # Buyer Province
-        group_iris_layout.addWidget(QLabel("Buyer Province"), 2, 2)
+        iris_fields_layout.addWidget(QLabel("Buyer Province"), 1, 2)
         self.invoice_buyer_province_combo = QComboBox()
         self.invoice_buyer_province_combo.addItems([
             "Punjab", "Sindh", "Khyber Pakhtunkhwa", "Balochistan", 
             "Islamabad Capital Territory", "Gilgit-Baltistan", "Azad Jammu and Kashmir"
         ])
-        group_iris_layout.addWidget(self.invoice_buyer_province_combo, 2, 3)
+        iris_fields_layout.addWidget(self.invoice_buyer_province_combo, 1, 3)
 
         # Buyer Registration Type
-        group_iris_layout.addWidget(QLabel("Buyer Registration Type"), 3, 0)
+        iris_fields_layout.addWidget(QLabel("Buyer Registration Type"), 2, 0)
         self.invoice_buyer_reg_type_combo = QComboBox()
         self.invoice_buyer_reg_type_combo.addItems(["Registered", "Unregistered"])
         self.invoice_buyer_reg_type_combo.setCurrentText("Unregistered")
-        group_iris_layout.addWidget(self.invoice_buyer_reg_type_combo, 3, 1)
+        iris_fields_layout.addWidget(self.invoice_buyer_reg_type_combo, 2, 1)
 
         # HS Code
-        group_iris_layout.addWidget(QLabel("HS Code"), 3, 2)
+        iris_fields_layout.addWidget(QLabel("HS Code"), 2, 2)
         self.invoice_hs_code_input = QLineEdit()
         self.invoice_hs_code_input.setPlaceholderText("e.g. 8711.2010")
-        group_iris_layout.addWidget(self.invoice_hs_code_input, 3, 3)
+        iris_fields_layout.addWidget(self.invoice_hs_code_input, 2, 3)
 
         # UOM (Unit of Measurement)
-        group_iris_layout.addWidget(QLabel("UOM"), 4, 0)
+        iris_fields_layout.addWidget(QLabel("UOM"), 3, 0)
         self.invoice_uom_combo = QComboBox()
         self.invoice_uom_combo.addItems(["NOS", "KG", "LTR", "MTR", "PCS"])
         self.invoice_uom_combo.setCurrentText("NOS")
-        group_iris_layout.addWidget(self.invoice_uom_combo, 4, 1)
+        iris_fields_layout.addWidget(self.invoice_uom_combo, 3, 1)
 
         # Extra Tax
-        group_iris_layout.addWidget(QLabel("Extra Tax"), 4, 2)
+        iris_fields_layout.addWidget(QLabel("Extra Tax"), 3, 2)
         self.invoice_extra_tax_spin = QDoubleSpinBox()
         self.invoice_extra_tax_spin.setRange(0, 99999999)
         self.invoice_extra_tax_spin.setDecimals(2)
-        group_iris_layout.addWidget(self.invoice_extra_tax_spin, 4, 3)
+        iris_fields_layout.addWidget(self.invoice_extra_tax_spin, 3, 3)
 
         # SRO Schedule Number
-        group_iris_layout.addWidget(QLabel("SRO Schedule No."), 5, 0)
+        iris_fields_layout.addWidget(QLabel("SRO Schedule No."), 4, 0)
         self.invoice_sro_schedule_input = QLineEdit()
         self.invoice_sro_schedule_input.setPlaceholderText("Optional: Enter SRO schedule number")
-        group_iris_layout.addWidget(self.invoice_sro_schedule_input, 5, 1)
+        iris_fields_layout.addWidget(self.invoice_sro_schedule_input, 4, 1)
 
         # Sale Type
-        group_iris_layout.addWidget(QLabel("Sale Type"), 5, 2)
+        iris_fields_layout.addWidget(QLabel("Sale Type"), 4, 2)
         self.invoice_sale_type_combo = QComboBox()
         self.invoice_sale_type_combo.addItems(["Local", "Export", "Import", "Other"])
         self.invoice_sale_type_combo.setCurrentText("Local")
-        group_iris_layout.addWidget(self.invoice_sale_type_combo, 5, 3)
-
+        iris_fields_layout.addWidget(self.invoice_sale_type_combo, 4, 3)
+        
+        # Add container to group_iris_layout
+        group_iris_layout.addWidget(self.iris_fields_container, 1, 0, 1, 4)
+        
+        # Hide container initially
+        self.iris_fields_container.setVisible(False)
+        
         container_layout.addWidget(group_iris)
 
         # --- Group 3: Pricing & Summary ---
@@ -4328,6 +4360,14 @@ class MainWindow(QMainWindow):
         else:
             self.sms_cloud_password.setEchoMode(QLineEdit.EchoMode.Password)
             self.show_cloud_pwd_btn.setText("👁️")
+            
+    def _toggle_iris_details(self, checked: bool) -> None:
+        """Toggles the visibility of the IRIS Invoice Details section."""
+        self.iris_fields_container.setVisible(checked)
+        if checked:
+            self.iris_toggle_btn.setText("▼ IRIS Invoice Details")
+        else:
+            self.iris_toggle_btn.setText("▶ IRIS Invoice Details")
 
     def _load_sms_config(self) -> None:
         db = SessionLocal()

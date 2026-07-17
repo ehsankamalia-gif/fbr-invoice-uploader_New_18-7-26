@@ -233,7 +233,11 @@ class CustomerFrame(ctk.CTkFrame):
         
         self.clear_btn = ctk.CTkButton(self.btn_frame, text="Clear", fg_color="gray", command=self.clear_form, width=80)
         self.clear_btn.pack(side="left", padx=5)
-
+        
+        self.convert_btn = ctk.CTkButton(self.btn_frame, text="Convert to Dealer", fg_color="#1976D2", hover_color="#1565C0", command=self.convert_to_dealer, width=120)
+        self.convert_btn.pack(side="left", padx=5)
+        self.convert_btn.configure(state="disabled") # Disabled initially
+        
         self.delete_btn = ctk.CTkButton(self.btn_frame, text="Delete", fg_color="#D32F2F", hover_color="#B71C1C", command=self.delete_customer, width=80)
         self.delete_btn.pack(side="left", padx=5)
         self.delete_btn.configure(state="disabled") # Disabled initially
@@ -395,6 +399,13 @@ class CustomerFrame(ctk.CTkFrame):
             
             self.save_btn.configure(text="Update")
             self.delete_btn.configure(state="normal")
+            
+            # Toggle convert button based on customer type
+            customer_type = customer.type.value if hasattr(customer.type, 'value') else customer.type
+            if customer_type == CustomerType.INDIVIDUAL.value:
+                self.convert_btn.configure(state="normal")
+            else:
+                self.convert_btn.configure(state="disabled")
 
     def clear_form(self):
         self.selected_customer_id = None
@@ -409,7 +420,22 @@ class CustomerFrame(ctk.CTkFrame):
         
         self.save_btn.configure(text="Save")
         self.delete_btn.configure(state="disabled")
+        self.convert_btn.configure(state="disabled")
         self.tree.selection_remove(self.tree.selection())
+
+    def convert_to_dealer(self):
+        if not self.selected_customer_id:
+            return
+            
+        # Set type to DEALER
+        self.type_var.set(CustomerType.DEALER.value)
+        self.toggle_business_name(CustomerType.DEALER.value)
+        
+        # Use customer's name as default business name
+        if not self.business_name_var.get().strip():
+            self.business_name_var.set(self.name_var.get())
+            
+        self.save_btn.configure(text="Update")
 
     def save_customer(self):
         name = self.name_var.get().strip()
